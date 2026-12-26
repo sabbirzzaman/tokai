@@ -1,5 +1,5 @@
 {
-  "name": "ai-checker",
+  "name": "tokai",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,12 +10,16 @@
     "lint:fix": "eslint --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "tsx --test \"cli/src/**/*.test.ts\" \"src/**/*.test.ts\"",
+    "cli": "tsx cli/src/index.ts",
+    "build:cli": "esbuild cli/src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=cli/dist/tokai.mjs --banner:js=\"#!/usr/bin/env node\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "fflate": "^0.8.3",
     "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "react": "19.3.0",
@@ -29,12 +33,15 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.9",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
-  }
+  },
+  "license": "MIT"
 }

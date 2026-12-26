@@ -15,11 +15,11 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Tally: see how you actually use AI",
-    template: "%s – Tally",
+    default: "TokAi: is your AI plan worth it?",
+    template: "%s – TokAi",
   },
   description:
-    "Weekly, monthly and yearly stats across ChatGPT, Claude, Gemini and your coding agents. Your chats never leave your browser.",
+    "See what your coding agent would cost at API prices next to what you pay, plus weekly, monthly and yearly stats across ChatGPT, Claude and your coding tools. Your chats never leave your device.",
 };
 
 export const viewport: Viewport = {

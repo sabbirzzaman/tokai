@@ -12,9 +12,12 @@ import { recordKey, type DayRecord } from "./types";
  * TODO: move to IndexedDB (Dexie) before exports with years of history land.
  */
 
+// Keys keep the project's first name, Tally, so stats saved before the rename still load.
 const DAYS_KEY = "tally.v1.days";
 const SAMPLE_KEY = "tally.v1.sample";
-const CHANGE_EVENT = "tally:change";
+/** What the person pays per month for their coding-agent plan, in dollars. */
+const PLAN_KEY = "tally.v1.plan";
+const CHANGE_EVENT = "tokai:change";
 
 export type Snapshot = {
   /** What the dashboard shows: the sample while sample mode is on. */
@@ -60,7 +63,7 @@ function subscribe(onChange: () => void) {
 
 const notify = () => window.dispatchEvent(new Event(CHANGE_EVENT));
 
-export function useTally(): Snapshot {
+export function useTokAi(): Snapshot {
   return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
 }
 
@@ -96,11 +99,32 @@ export function removeTool(tool: ToolId) {
 export function deleteAll() {
   localStorage.removeItem(DAYS_KEY);
   localStorage.removeItem(SAMPLE_KEY);
+  localStorage.removeItem(PLAN_KEY);
   notify();
 }
 
 export function setSample(on: boolean) {
   if (on) localStorage.setItem(SAMPLE_KEY, "1");
   else localStorage.removeItem(SAMPLE_KEY);
+  notify();
+}
+
+export { SAMPLE_PLAN } from "./sample";
+
+function getPlan(): number | null {
+  const raw = localStorage.getItem(PLAN_KEY);
+  if (raw === null) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** Monthly plan price in dollars; 0 means pay-as-you-go; null means not chosen yet. */
+export function usePlan(): number | null {
+  return useSyncExternalStore(subscribe, getPlan, () => null);
+}
+
+export function setPlan(monthly: number | null) {
+  if (monthly === null || monthly < 0) localStorage.removeItem(PLAN_KEY);
+  else localStorage.setItem(PLAN_KEY, String(Math.round(monthly * 100) / 100));
   notify();
 }

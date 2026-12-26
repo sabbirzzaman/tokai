@@ -8,18 +8,21 @@ import { parseAgentPaste, type AgentImport } from "@/lib/agent-import";
 import { AGENT_OUTPUT_FILE, AGENT_PROMPTS } from "@/lib/agent-prompt";
 import { formatShort } from "@/lib/dates";
 import { formatCompact, formatInt } from "@/lib/format";
+import { formatUsd } from "@/lib/pricing";
 import { importDays } from "@/lib/store";
 import type { Tool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import { DropZone } from "./drop-zone";
 
-function Summary({ value }: { value: AgentImport }) {
+export function Summary({ value }: { value: AgentImport }) {
   const s = value.summary;
   const items = [
     { n: formatInt(s.days), l: s.days === 1 ? "day" : "days" },
     { n: formatInt(s.prompts), l: "prompts" },
-    { n: formatInt(s.sessions), l: "sessions" },
     { n: formatCompact(s.tokens), l: "tokens" },
+    s.value !== null
+      ? { n: formatUsd(s.value), l: "at API prices" }
+      : { n: formatInt(s.sessions), l: "sessions" },
   ];
   return (
     <div>
@@ -35,7 +38,10 @@ function Summary({ value }: { value: AgentImport }) {
         ))}
       </dl>
       <p className="mt-4 text-sm text-ink-soft">
-        {formatShort(s.first)} to {formatShort(s.last)}, exact token counts.
+        {formatShort(s.first)} to {formatShort(s.last)},{" "}
+        {value.records.every((r) => r.exact)
+          ? "exact token counts."
+          : "tokens estimated from text length."}
       </p>
     </div>
   );
@@ -108,7 +114,7 @@ export function PromptConnect({
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#0b7a55]" aria-hidden />
           <p>
             The prompt tells your agent to write numbers only: no messages, code or file contents.
-            Tally also rejects anything that isn&apos;t a number or a short name.
+            TokAi also rejects anything that isn&apos;t a number or a short name.
           </p>
         </div>
       </section>
@@ -125,7 +131,7 @@ export function PromptConnect({
         <div className="mt-5 space-y-3">
           <DropZone
             compact
-            title="Drop tally-claude-code.json here"
+            title="Drop tokai-claude-code.json here"
             hint={<>Your agent saves it as {AGENT_OUTPUT_FILE}</>}
             accept=".json,application/json"
             onFile={onFile}
@@ -138,7 +144,7 @@ export function PromptConnect({
             value={text}
             onChange={(e) => setText(e.target.value)}
             spellCheck={false}
-            placeholder='{"tally":1,"tool":"claude-code","days":[…]}'
+            placeholder={`{"tokai":2,"tool":"claude-code","days":[…]}`}
             aria-invalid={result ? !result.ok : undefined}
             aria-describedby="paste-status"
             className={cn(
@@ -164,7 +170,7 @@ export function PromptConnect({
           {result?.ok && (
             <div className="rounded-[24px] border border-line bg-sheet p-6">
               <p className="mb-5 flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
-                <Check className="size-4" aria-hidden /> Looks good. Here&apos;s what Tally found:
+                <Check className="size-4" aria-hidden /> Looks good. Here&apos;s what TokAi found:
               </p>
               <Summary value={result.value} />
               <Button className="mt-6 w-full sm:w-auto" onClick={add}>

@@ -1,0 +1,33 @@
+{
+  "name": "tokai-cli",
+  "version": "0.1.0",
+  "description": "Counts how you use your coding agents. Reads local logs, outputs daily totals only.",
+  "keywords": [
+    "claude-code",
+    "ai",
+    "usage",
+    "tokens",
+    "cost",
+    "stats"
+  ],
+  "homepage": "https://usetokai.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sabbirzzaman/tokai.git",
+    "directory": "cli"
+  },
+  "scripts": {
+    "prepack": "npm --prefix .. run build:cli"
+  },
+  "type": "module",
+  "bin": {
+    "tokai": "dist/tokai.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

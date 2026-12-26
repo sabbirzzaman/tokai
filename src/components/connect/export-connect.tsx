@@ -1,21 +1,35 @@
 "use client";
 
-import { Info, LoaderCircle } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { SampleButton } from "@/components/sample-button";
-import { buttonVariants } from "@/components/ui/button";
+import { Check, Info } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { summarize, type AgentImport } from "@/lib/agent-import";
+import type { ExportReply, ExportRequest } from "@/lib/chat/protocol";
+import { importDays } from "@/lib/store";
 import { EXPORT_STEPS, type Tool } from "@/lib/tools";
 import { DropZone } from "./drop-zone";
+import { Summary } from "./prompt-connect";
 
 type State =
-  { kind: "idle" } | { kind: "reading" } | { kind: "pending" } | { kind: "error"; message: string };
+  | { kind: "idle" }
+  | { kind: "reading"; pct: number }
+  | { kind: "ready"; value: AgentImport }
+  | { kind: "error"; message: string };
 
-const MAX_BYTES = 2 * 1024 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024 * 1024;
 
-export function ExportConnect({ tool }: { tool: Tool }) {
+export function ExportConnect({
+  tool,
+  onConnected,
+}: {
+  tool: Tool;
+  onConnected: (v: AgentImport) => void;
+}) {
   const guide = EXPORT_STEPS[tool.id];
   const [state, setState] = useState<State>({ kind: "idle" });
+  const worker = useRef<Worker | null>(null);
+
+  useEffect(() => () => worker.current?.terminate(), []);
 
   function onFile(file: File) {
     const name = file.name.toLowerCase();
@@ -30,14 +44,44 @@ export function ExportConnect({ tool }: { tool: Tool }) {
       setState({
         kind: "error",
         message:
-          "That file is over 2 GB, which is bigger than any export we've seen. Check it's the right file.",
+          "That file is over 4 GB, which is bigger than any export we've seen. Check it's the right file.",
       });
       return;
     }
-    setState({ kind: "reading" });
-    // The parser ships once it's been tested against a real export (see
-    // CLAUDE.md, "verify every format"). Until then, say so plainly.
-    window.setTimeout(() => setState({ kind: "pending" }), 700);
+
+    worker.current?.terminate();
+    const w = new Worker(new URL("../../workers/export.worker.ts", import.meta.url), {
+      type: "module",
+    });
+    worker.current = w;
+    setState({ kind: "reading", pct: 0 });
+
+    w.onmessage = (e: MessageEvent<ExportReply>) => {
+      const reply = e.data;
+      if (reply.type === "progress") {
+        setState({ kind: "reading", pct: Math.round((reply.read / reply.total) * 100) });
+        return;
+      }
+      w.terminate();
+      worker.current = null;
+      if (reply.type === "error") setState({ kind: "error", message: reply.message });
+      else
+        setState({
+          kind: "ready",
+          value: { tool: tool.id, records: reply.records, summary: summarize(reply.records) },
+        });
+    };
+    w.onerror = () => {
+      w.terminate();
+      setState({ kind: "error", message: "The file couldn't be read in this browser." });
+    };
+
+    const request: ExportRequest = {
+      file,
+      tool: tool.id,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    };
+    w.postMessage(request);
   }
 
   return (
@@ -66,30 +110,48 @@ export function ExportConnect({ tool }: { tool: Tool }) {
 
       <div aria-live="polite">
         {state.kind === "reading" ? (
-          <div className="flex min-h-80 flex-col items-center justify-center gap-4 rounded-[24px] bg-sheet text-center">
-            <LoaderCircle className="size-8 animate-spin text-ultra" aria-hidden />
-            <p className="text-lg font-semibold">Reading it on this device</p>
-            <p className="text-sm text-ink-soft">Nothing is uploaded.</p>
-          </div>
-        ) : state.kind === "pending" ? (
           <div className="flex min-h-80 flex-col justify-center rounded-[24px] bg-sheet p-8">
-            <p className="text-sm font-medium text-ink-soft">Nothing was saved</p>
-            <h3 className="mt-2 text-3xl leading-tight font-bold tracking-[-0.03em] squeeze">
-              The {tool.name} reader isn&apos;t switched on yet.
-            </h3>
-            <p className="mt-3 max-w-md leading-relaxed text-ink-soft">
-              Export formats change without notice, so we only ship a reader after testing it on a
-              real export. This one is still being tested. Explore the dashboard with sample data in
-              the meantime, or connect Claude Code, which works today.
+            <p className="text-lg font-semibold">Reading it on this device</p>
+            <div
+              className="mt-5 h-3 overflow-hidden rounded-full bg-wash"
+              role="progressbar"
+              aria-label="Reading the export"
+              aria-valuenow={state.pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="h-full rounded-full bg-ultra transition-[width] duration-300"
+                style={{ width: `${Math.max(3, state.pct)}%` }}
+              />
+            </div>
+            <p className="mt-3 text-sm text-ink-soft">
+              {state.pct}%. Nothing is uploaded. Big exports take a minute.
+            </p>
+          </div>
+        ) : state.kind === "ready" ? (
+          <div className="rounded-[24px] border border-line bg-sheet p-6">
+            <p className="mb-5 flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
+              <Check className="size-4" aria-hidden /> Read on this device. Here&apos;s what TokAi
+              found:
+            </p>
+            <Summary value={state.value} />
+            <p className="mt-4 text-sm leading-relaxed text-ink-soft">
+              TokAi keeps daily counts and chat titles in this browser. Your messages were only
+              measured, never saved.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <SampleButton>Explore with sample data</SampleButton>
-              <Link
-                href="/connect?tool=claude-code"
-                className={buttonVariants({ variant: "outline" })}
+              <Button
+                onClick={() => {
+                  importDays(state.value.records);
+                  onConnected(state.value);
+                }}
               >
-                Connect Claude Code
-              </Link>
+                Add to my stats
+              </Button>
+              <Button variant="outline" onClick={() => setState({ kind: "idle" })}>
+                Choose another file
+              </Button>
             </div>
           </div>
         ) : (

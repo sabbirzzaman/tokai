@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDay, type Period } from "@/lib/dates";
 import { formatCompact, formatInt, formatPct } from "@/lib/format";
 import { computeStats, headline, type PeriodStats } from "@/lib/stats";
-import { setSample, useTally } from "@/lib/store";
+import { SAMPLE_PLAN, setSample, usePlan, useTokAi } from "@/lib/store";
 import { TOOLS } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import {
@@ -29,6 +29,7 @@ import { DataDialog } from "./data-dialog";
 import { Panel } from "./panel";
 import { ShareSheet } from "./share-sheet";
 import { Story } from "./story";
+import { ValueCard } from "./value-card";
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "week", label: "Week" },
@@ -129,7 +130,7 @@ function Persona({ stats, onPlay }: { stats: PeriodStats; onPlay: () => void }) 
         </>
       ) : (
         <p className="mt-3 leading-snug text-white/80">
-          Send at least 20 prompts in this period and Tally will work out your style.
+          Send at least 20 prompts in this period and TokAi will work out your style.
         </p>
       )}
       <dl className="mt-8 mb-8 grid grid-cols-2 gap-4 border-t border-white/15 pt-6">
@@ -176,7 +177,10 @@ function Tiles({ stats }: { stats: PeriodStats }) {
       sub:
         promptChange === null
           ? "Nothing to compare with yet"
-          : `${promptChange >= 0 ? "Up" : "Down"} ${formatPct(Math.abs(promptChange))} on ${LAST[stats.range.period]}`,
+          : // Past a 3x jump a percentage stops meaning much ("Up 14350%").
+            promptChange > 3
+            ? `Up from ${formatInt(stats.prev.prompts)} ${LAST[stats.range.period]}`
+            : `${promptChange >= 0 ? "Up" : "Down"} ${formatPct(Math.abs(promptChange))} on ${LAST[stats.range.period]}`,
     },
     {
       label: "Sessions",
@@ -275,7 +279,9 @@ function EmptyState() {
 
 export function Dashboard() {
   use(browser("Stats are computed from data kept in this browser's localStorage."));
-  const snap = useTally();
+  const snap = useTokAi();
+  const savedPlan = usePlan();
+  const plan = savedPlan ?? (snap.sample ? SAMPLE_PLAN : null);
   const [period, setPeriod] = useState<Period>("month");
   const [offset, setOffset] = useState(0);
   const [story, setStory] = useState(false);
@@ -305,6 +311,7 @@ export function Dashboard() {
   }
 
   const tools = [...new Set(snap.records.map((r) => r.tool))];
+  const wrapped = wrappedSeason(new Date());
 
   return (
     <>
@@ -358,6 +365,29 @@ export function Dashboard() {
       )}
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-24 sm:px-8">
+        {wrapped && (
+          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[24px] bg-ink px-5 py-4 text-white sm:px-6">
+            <p className="text-lg font-semibold">
+              Your {wrapped.year} with AI is ready.
+              <span className="ml-2 font-normal text-white/70">
+                Months, money and your biggest projects.
+              </span>
+            </p>
+            <Button
+              variant="light"
+              size="sm"
+              className="ml-auto"
+              onClick={() => {
+                setPeriod("year");
+                setOffset(wrapped.offset);
+                setStory(true);
+              }}
+            >
+              <Play className="fill-current" aria-hidden /> Play my year
+            </Button>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2">
           {tools.map((t) => (
             <span
@@ -431,6 +461,7 @@ export function Dashboard() {
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           <Hero stats={stats} />
           <Persona stats={stats} onPlay={() => setStory(true)} />
+          <ValueCard stats={stats} sample={snap.sample} />
           <Tiles stats={stats} />
 
           <Panel
@@ -516,6 +547,7 @@ export function Dashboard() {
 
       <Story
         stats={stats}
+        plan={plan}
         open={story}
         onOpenChange={setStory}
         onShare={() => {
@@ -523,7 +555,13 @@ export function Dashboard() {
           setShare(true);
         }}
       />
-      <ShareSheet stats={stats} sample={snap.sample} open={share} onOpenChange={setShare} />
+      <ShareSheet
+        stats={stats}
+        sample={snap.sample}
+        plan={plan}
+        open={share}
+        onOpenChange={setShare}
+      />
       <DataDialog snap={snap} open={data} onOpenChange={setData} />
     </>
   );
@@ -531,4 +569,16 @@ export function Dashboard() {
 
 function formatHourShort(h: number) {
   return h < 12 ? `${h} am` : h === 12 ? "noon" : `${h - 12} pm`;
+}
+
+/**
+ * Year-in-review season: Nov 20 to Jan 15. In January it offers last year.
+ * Returns the year and the period offset to open, or null out of season.
+ */
+function wrappedSeason(today: Date): { year: number; offset: number } | null {
+  const m = today.getMonth();
+  const d = today.getDate();
+  if ((m === 10 && d >= 20) || m === 11) return { year: today.getFullYear(), offset: 0 };
+  if (m === 0 && d <= 15) return { year: today.getFullYear() - 1, offset: -1 };
+  return null;
 }

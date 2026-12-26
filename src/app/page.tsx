@@ -6,6 +6,8 @@ import { SiteHeader } from "@/components/site-header";
 import { Tally } from "@/components/tally";
 import { AccuracyBadge, ToolAvatar } from "@/components/tool-avatar";
 import { buttonVariants } from "@/components/ui/button";
+import { CLI_COMMAND, CLI_TOOLS } from "@/lib/agent-prompt";
+import { isAvailable } from "@/lib/availability";
 import { CHAT_TOOLS, CODE_TOOLS, TOOLS, type Tool, type ToolId } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -43,22 +45,26 @@ const STEPS = [
   },
   {
     title: "Bring your history",
-    body: "Drop in a chat export, or paste a prompt into your coding agent so it counts its own logs.",
+    body: "Run npx tokai-cli for your coding agent, or drop in a chat export. It's read on your device.",
   },
   {
-    title: "See your stats",
-    body: "Active days, streaks, peak hours and where your prompts went, by week, month or year.",
+    title: "See what it's worth",
+    body: "Your usage priced at API rates next to your plan, plus streaks, peak hours and where your prompts went.",
   },
 ];
 
 const FAQ = [
+  {
+    q: "How is the dollar number worked out?",
+    a: "Coding agents log exact token counts per model. TokAi prices them at the public API list prices, cache reads and writes included, and compares that with the plan you say you pay for. It's what the same usage would cost on pay-as-you-go, not a bill.",
+  },
   {
     q: "Why can't I just sign in with my AI account?",
     a: "None of the AI companies offer a way for other apps to read your usage. Export files and your own local logs are the only sources that hold your real history.",
   },
   {
     q: "Why are chat app tokens marked as estimates?",
-    a: "Chat exports have your messages and timestamps but no token counts, so Tally estimates them at about four characters per token. Coding agents log exact usage, so those numbers are exact. Every stat says which kind it is.",
+    a: "Chat exports have your messages and timestamps but no token counts, so TokAi estimates them at about four characters per token. Coding agents log exact usage, so those numbers are exact. Every stat says which kind it is.",
   },
   {
     q: "Will importing the same file twice double my numbers?",
@@ -66,12 +72,12 @@ const FAQ = [
   },
   {
     q: "Where does my data go?",
-    a: "Nowhere. Your browser reads the file, keeps the daily totals on this device and discards the rest. You can delete everything from the dashboard at any time.",
+    a: "It stays on your device. Your browser keeps the daily totals and discards the rest, and you can delete everything from the dashboard at any time. The one exception is the share card: when you open the share screen, the numbers on the card go to our server to draw the image. Your chats and project names never do.",
   },
 ];
 
 function ToolRow({ tool }: { tool: Tool }) {
-  const soon = tool.status === "soon";
+  const soon = !isAvailable(tool);
   return (
     <li>
       <Link
@@ -82,7 +88,11 @@ function ToolRow({ tool }: { tool: Tool }) {
         <span className="min-w-0 flex-1">
           <span className="block text-[17px] font-semibold">{tool.name}</span>
           <span className="block text-sm text-ink-soft">
-            {tool.method === "export" ? "Upload an export file" : "Paste a prompt into the agent"}
+            {tool.method === "export"
+              ? "Upload an export file"
+              : CLI_TOOLS.includes(tool.id)
+                ? "Run one command"
+                : "Read from its local logs"}
           </span>
         </span>
         {soon ? (
@@ -104,20 +114,25 @@ export default function Home() {
         <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-16 lg:pb-28">
           <div>
             <h1 className="text-[clamp(3rem,7.2vw,6.25rem)] leading-[0.9] font-extrabold tracking-[-0.025em] text-balance squeeze">
-              Count how you actually use AI.
+              Is your AI plan worth it?
             </h1>
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-soft sm:text-xl">
-              Weekly, monthly and yearly stats across ChatGPT, Claude, Gemini and your coding
-              agents. Bring your own history. Your chats never leave this browser.
+              See what your coding agent would cost at API prices, next to what you pay. Plus
+              streaks, peak hours and where your prompts go across ChatGPT, Claude and your coding
+              tools. Your chats never leave your device.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/connect" className={buttonVariants({ size: "lg" })}>
-                Connect your AI
+              <Link href="/connect?tool=claude-code" className={buttonVariants({ size: "lg" })}>
+                Get your number
               </Link>
               <SampleButton variant="outline" size="lg" />
             </div>
-            <p className="mt-5 text-sm text-ink-soft">
-              No account needed. Delete everything with one click.
+            <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+              One command:
+              <code className="rounded-full bg-ink px-3 py-1 font-mono text-[13px] text-white">
+                {CLI_COMMAND}
+              </code>
+              No account, no upload.
             </p>
           </div>
 
@@ -151,6 +166,19 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] bg-ultra px-5 py-4 text-white">
+              <span className="text-[clamp(2.5rem,5vw,3.25rem)] leading-none font-bold num">
+                $612
+              </span>
+              <span className="text-sm leading-tight text-white/80">
+                of Claude Code
+                <br />
+                at API prices
+              </span>
+              <span className="ml-auto rounded-full bg-sun px-3.5 py-1.5 text-sm font-bold text-ink">
+                3.1× a $200 plan
+              </span>
+            </div>
           </figure>
         </section>
 
@@ -185,9 +213,9 @@ export default function Home() {
                 Pick the AIs you use.
               </h2>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-soft">
-                Chat apps can&apos;t count their own history, so asking them would get you made-up
-                numbers. Their export files have the real timestamps. Coding agents can read their
-                own logs, so one prompt gets you exact numbers.
+                Coding agents keep exact logs on your computer, so one command gets you exact
+                numbers, priced at API rates. Chat apps can&apos;t count their own history, so their
+                official export files are the honest source: they make a great year in review.
               </p>
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
@@ -195,7 +223,7 @@ export default function Home() {
                 { title: "Chat apps", sub: "Connect with an export file", tools: CHAT_TOOLS },
                 {
                   title: "Coding agents",
-                  sub: "Connect with a copy-paste prompt",
+                  sub: "Connect with one command",
                   tools: CODE_TOOLS,
                 },
               ].map((g) => (
@@ -228,19 +256,20 @@ export default function Home() {
               </h2>
               <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/75">
                 Your browser opens the file, counts what happened and when, and throws the rest
-                away. Only daily totals are saved, on this device. There&apos;s no server copy to
-                leak.
+                away. Only daily totals are saved, on this device. Nothing you wrote is ever
+                uploaded.
               </p>
             </div>
             <div className="grid gap-4 self-center sm:grid-cols-2">
               <div className="rounded-[24px] bg-white/8 p-6">
-                <h3 className="font-semibold">Tally counts</h3>
+                <h3 className="font-semibold">TokAi counts</h3>
                 <ul className="mt-4 space-y-3 text-white/80">
                   {[
                     "Days and hours you were active",
                     "Prompts and sessions",
                     "Token totals",
                     "Model and project names",
+                    "Your plan price, if you add it",
                   ].map((x) => (
                     <li key={x} className="flex gap-3">
                       <Check className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
@@ -250,7 +279,7 @@ export default function Home() {
                 </ul>
               </div>
               <div className="rounded-[24px] bg-white/8 p-6">
-                <h3 className="font-semibold">Tally never keeps</h3>
+                <h3 className="font-semibold">TokAi never keeps</h3>
                 <ul className="mt-4 space-y-3 text-white/80">
                   {[
                     "What you wrote",
@@ -275,7 +304,7 @@ export default function Home() {
             {/* eslint-disable-next-line @next/next/no-img-element -- generated PNG, not a static asset */}
             <img
               src="/api/card?sample=1&theme=pop"
-              alt="Sample share card showing active days, prompts, longest streak, peak hour and which AIs were used"
+              alt="Sample share card showing the month's AI coding value at API prices compared with a $200 plan, active days, prompts, streak, peak hour and which AIs were used"
               width={1080}
               height={1350}
               className="mx-auto w-full max-w-sm -rotate-2 rounded-[28px] shadow-[0_40px_80px_-40px_rgba(25,21,65,0.5)]"
@@ -288,7 +317,8 @@ export default function Home() {
             </h2>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-soft">
               Every week, month and year comes with a recap you can tap through and a card you can
-              post. It shows only the numbers you&apos;ve already seen.
+              post: what your AI was worth, how often you showed up, and when. Only numbers
+              you&apos;ve already seen.
             </p>
             <SampleButton className="mt-8" size="lg">
               Play the sample recap

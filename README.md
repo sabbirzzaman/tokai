@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TokAi
 
-## Getting Started
+**Is your AI plan worth it?** TokAi reads the logs your coding agent already keeps on your computer and shows what that usage would cost at API prices, next to what you pay.
 
-First, run the development server:
+You also get active days, streaks, peak hours, top projects, a recap to tap through and a card to share.
+
+> TokAi is new and in active development. The site is at [usetokai.vercel.app](https://usetokai.vercel.app). The CLI will be on npm as `tokai-cli`; until then, run it from source as shown below. The `tokai` package on npm is a different project.
+
+## Try it
+
+You need Node.js 20.9 or newer.
 
 ```bash
+git clone https://github.com/sabbirzzaman/tokai.git
+cd tokai
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then, in a second terminal:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run cli -- --site http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+It prints a summary and opens your stats on your local copy of the site. To look around without your own data, open the site and pick the sample.
 
-## Learn More
+To see the numbers without opening a browser, or to check exactly what would be passed to the site:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run cli -- --json
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Run `npm run cli -- --help` for all options.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## What works today
 
-## Deploy on Vercel
+| AI                                             | Status                                            |
+| ---------------------------------------------- | ------------------------------------------------- |
+| Claude Code                                    | Works, with exact token counts                    |
+| ChatGPT, Claude (chat apps)                    | Import pipeline built, export readers not written |
+| Codex CLI, Gemini CLI, Cursor, Copilot, Gemini | Planned                                           |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Privacy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Your chats stay on your computer.** The CLI reads Claude Code's logs in `~/.claude/projects` and outputs only daily numbers, model names and project folder names. It never outputs messages, code or file contents.
+- **The hand-off to the site isn't uploaded.** The totals travel in the part of the link after `#`, which browsers don't send to servers. The page reads it, then clears it from the address bar.
+- **Your stats are saved in your browser only.** There are no accounts and no analytics. You can delete everything from the dashboard.
+- **One exception: the share card.** Opening the share screen sends the totals shown on the card to the site's server, which draws the image. Project names are never included.
+
+To check this yourself, start with [`cli/src/claude-code.ts`](cli/src/claude-code.ts) (what is counted), [`cli/src/index.ts`](cli/src/index.ts) (what is read and passed on) and [`src/lib/card.ts`](src/lib/card.ts) (what a share card contains).
+
+## About the numbers
+
+- **Dollar figures aren't a bill.** They are your tokens priced at public API list prices, kept in [`src/lib/pricing.ts`](src/lib/pricing.ts) with the date they were last checked. Models without a known price are listed as not priced.
+- **History may be short.** Claude Code deletes logs after 30 days by default, so your first import may only cover the last month. Its [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference#cleanupperioddays) setting keeps them longer.
+- **The yearly plan comparison can be too harsh.** It currently counts a full month's fee for any month with leftover logs. The monthly view doesn't have this problem for months with complete logs.
+- **Importing twice is safe.** Each day is stored once per AI, and a new import replaces it.
+
+## Development
+
+```bash
+npm test           # unit tests
+npm run typecheck
+npm run lint
+npm run build:cli  # bundles the CLI to cli/dist/tokai.mjs
+```
+
+The site is Next.js, TypeScript and Tailwind. The CLI lives in `cli/` and shares its pricing and data format with the site through `src/lib`.
+
+Contributions are welcome, especially readers for other AI tools. Please check the format against a real log or export first, and add tests with a small made-up sample. Never commit real logs or exports.
+
+## License
+
+[MIT](LICENSE). The bundled Bricolage Grotesque font has its own license, the [SIL Open Font License](assets/fonts/OFL-LICENSE.txt).
+
+TokAi is an independent project, not affiliated with Anthropic, OpenAI or any other AI company.

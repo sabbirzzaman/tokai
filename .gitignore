@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# cli build output
+/cli/dist/
+
+# local planning and AI assistant files
+/plan.md
+/CLAUDE.md
+/AGENTS.md
+/.claude/
+/.agents/
+/skills-lock.json

@@ -7,9 +7,11 @@ import { Tally } from "@/components/tally";
 import { Button } from "@/components/ui/button";
 import { formatDay, formatHour } from "@/lib/dates";
 import { formatInt, formatPct } from "@/lib/format";
+import { formatUsd } from "@/lib/pricing";
 import type { PeriodStats } from "@/lib/stats";
 import { TOOLS } from "@/lib/tools";
 import { cn } from "@/lib/utils";
+import { planVerdict } from "@/lib/value";
 
 type Slide = { bg: string; fg: "light" | "dark"; body: ReactNode };
 
@@ -38,7 +40,7 @@ function Lead({ children }: { children: ReactNode }) {
   );
 }
 
-function buildSlides(s: PeriodStats, onShare: () => void): Slide[] {
+function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): Slide[] {
   const noun = { week: "week", month: "month", year: "year" }[s.range.period];
   const slides: Slide[] = [
     {
@@ -97,6 +99,34 @@ function buildSlides(s: PeriodStats, onShare: () => void): Slide[] {
     },
   ];
 
+  if (s.value.dollars >= 1) {
+    const verdict = planVerdict(s.value, plan);
+    const multiple = verdict
+      ? verdict.multiple >= 10
+        ? `${Math.round(verdict.multiple)}×`
+        : `${verdict.multiple.toFixed(1)}×`
+      : "";
+    slides.push({
+      bg: "#191541",
+      fg: "light",
+      body: (
+        <>
+          <Lead>At API prices, your coding agent would have cost</Lead>
+          <Big className="mt-[4cqw] text-mint">{formatUsd(s.value.dollars)}</Big>
+          <p className="mt-[7cqw] max-w-sm text-[5.6cqw] leading-snug">
+            {!verdict
+              ? plan === 0
+                ? "That's what you paid, give or take, on pay-as-you-go."
+                : "Pick your plan on the dashboard to see if it paid off."
+              : verdict.better === "plan"
+                ? `Your ${formatUsd(plan!)} plan gave you ${multiple} its price. Worth it.`
+                : `Your ${formatUsd(plan!)} plan cost more than that. Paying per use would have saved ${formatUsd(verdict.planCost - s.value.dollars)}.`}
+          </p>
+        </>
+      ),
+    });
+  }
+
   if (s.hours && s.peakHour !== null) {
     const max = Math.max(...s.hours);
     slides.push({
@@ -123,6 +153,70 @@ function buildSlides(s: PeriodStats, onShare: () => void): Slide[] {
         </>
       ),
     });
+  }
+
+  // Year recap: the biggest month and where the prompts went.
+  if (s.range.period === "year") {
+    const months = s.buckets.filter((b) => !b.future && b.total > 0);
+    if (months.length >= 2) {
+      const best = months.reduce((a, b) => (b.total > a.total ? b : a));
+      const max = Math.max(...s.buckets.map((b) => b.total), 1);
+      slides.push({
+        bg: "#FF4D8D",
+        fg: "dark",
+        body: (
+          <>
+            <Lead>Your biggest month was</Lead>
+            <p className="mt-[3cqw] text-[19cqw] leading-[0.86] font-extrabold tracking-[-0.045em] squeeze">
+              {best.long.split(" ")[0]}
+            </p>
+            <p className="mt-[3cqw] text-[5.4cqw]">{formatInt(best.total)} prompts.</p>
+            <div className="mt-[7cqw] flex h-[24cqw] items-end gap-1.5" aria-hidden>
+              {s.buckets.map((b) => (
+                <span
+                  key={b.key}
+                  className={cn("flex-1 rounded-[4px]", b === best ? "bg-ink" : "bg-ink/25")}
+                  style={{ height: `${Math.max(3, (b.total / max) * 100)}%` }}
+                />
+              ))}
+            </div>
+          </>
+        ),
+      });
+    }
+
+    const top = s.projects.slice(0, 3);
+    if (top.length) {
+      slides.push({
+        bg: "#FFFFFF",
+        fg: "dark",
+        body: (
+          <>
+            <Lead>Where your prompts went</Lead>
+            <ol className="mt-[7cqw] space-y-[4cqw]">
+              {top.map((p, i) => (
+                <li key={p.name} className="flex items-baseline gap-4">
+                  <span className="text-[9cqw] leading-none font-extrabold num text-ultra">
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[6cqw] leading-tight font-bold">
+                      {p.name}
+                    </span>
+                    <span className="text-[4.4cqw] opacity-70">
+                      {formatInt(p.prompts)} prompts in {TOOLS[p.tool].name}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-[7cqw] text-[4.2cqw] opacity-60">
+              Only you see these names. Share cards never include them.
+            </p>
+          </>
+        ),
+      });
+    }
   }
 
   if (s.split.length) {
@@ -196,16 +290,19 @@ function buildSlides(s: PeriodStats, onShare: () => void): Slide[] {
 
 export function Story({
   stats,
+  plan,
   open,
   onOpenChange,
   onShare,
 }: {
   stats: PeriodStats;
+  /** Monthly plan price, 0 for pay-per-use, null when not picked. */
+  plan: number | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onShare: () => void;
 }) {
-  const slides = buildSlides(stats, onShare);
+  const slides = buildSlides(stats, plan, onShare);
   const [index, setIndex] = useState(0);
   const last = slides.length - 1;
   const go = useCallback(

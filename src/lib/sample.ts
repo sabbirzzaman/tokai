@@ -1,4 +1,5 @@
 import { addDays, dayKey, startOfDay, weekdayIndex } from "./dates";
+import type { ModelUsage } from "./pricing";
 import type { ToolId } from "./tools";
 import type { DayRecord } from "./types";
 
@@ -50,13 +51,14 @@ const PROFILES: Profile[] = [
     weekendChance: 0.45,
     prompts: [14, 96],
     promptsPerSession: 7,
-    tokensPerPrompt: { input: 900, output: 1400, cache: 52000 },
+    // Agent loops re-read the context on every step, so cache reads dominate.
+    tokensPerPrompt: { input: 900, output: 6000, cache: 1_050_000 },
     models: [
       ["claude-opus-5-5", 0.62],
       ["claude-sonnet-5-5", 0.33],
       ["claude-haiku-5-5", 0.05],
     ],
-    projects: ["tally-web", "portfolio-v3", "rust-raytracer", "dotfiles", "hackathon-bot"],
+    projects: ["tokai-web", "portfolio-v3", "rust-raytracer", "dotfiles", "hackathon-bot"],
     hourWeights: curve([
       [15, 2, 0.7],
       [23, 1.8, 1],
@@ -127,6 +129,9 @@ function pickWeighted(rand: () => number, entries: [string, number][]) {
   return entries[0][0];
 }
 
+/** Sample mode assumes a made-up $200 plan so the value card has something to compare. */
+export const SAMPLE_PLAN = 200;
+
 let cached: { key: string; records: DayRecord[] } | null = null;
 
 export function sampleRecords(today = new Date()): DayRecord[] {
@@ -175,20 +180,43 @@ export function sampleRecords(today = new Date()): DayRecord[] {
       }
 
       const v = () => 0.7 + rand() * 0.6;
+      const tokens = {
+        input: Math.round(prompts * p.tokensPerPrompt.input * v()),
+        output: Math.round(prompts * p.tokensPerPrompt.output * v()),
+        cache: Math.round(prompts * p.tokensPerPrompt.cache * v()),
+      };
+
+      // Exact sources get per-model usage, like a CLI import, so the sample
+      // shows API value too. About 4% of cache traffic is writes, mostly 1-hour.
+      let usage: Record<string, ModelUsage> | undefined;
+      if (p.exact) {
+        usage = {};
+        const replyTotal = Object.values(models).reduce((a, b) => a + b, 0);
+        for (const [m, n] of Object.entries(models)) {
+          const share = n / replyTotal;
+          const writes = tokens.cache * 0.04 * share;
+          usage[m] = {
+            n,
+            in: Math.round(tokens.input * share),
+            out: Math.round(tokens.output * share),
+            cw5: Math.round(writes * 0.08),
+            cw1: Math.round(writes * 0.92),
+            cr: Math.round(tokens.cache * 0.96 * share),
+          };
+        }
+      }
+
       records.push({
         tool: p.tool,
         d: dayKey(date),
         prompts,
         sessions,
-        tokens: {
-          input: Math.round(prompts * p.tokensPerPrompt.input * v()),
-          output: Math.round(prompts * p.tokensPerPrompt.output * v()),
-          cache: Math.round(prompts * p.tokensPerPrompt.cache * v()),
-        },
+        tokens,
         exact: p.exact,
         models,
         projects,
         hours: spread(prompts, p.hourWeights, rand),
+        usage,
       });
     }
   }

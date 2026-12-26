@@ -14,6 +14,7 @@ import {
 import { formatInt, formatPct } from "./format";
 import { TOOLS, type ToolId } from "./tools";
 import type { DayRecord } from "./types";
+import { periodValue, type PeriodValue } from "./value";
 
 export type Mark = { d: string; tool: ToolId };
 
@@ -53,6 +54,8 @@ export type PeriodStats = {
   insights: string[];
   archetype: Archetype | null;
   tools: ToolId[];
+  /** API-price value of coding-agent usage in this period. */
+  value: PeriodValue;
 };
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -326,6 +329,7 @@ export function computeStats(
     models,
     busiestDay: busiest ? { d: busiest.d, prompts: busiest.total } : null,
     tools: split.map((x) => x.tool),
+    value: periodValue(inRange, range.period),
   };
 
   return {

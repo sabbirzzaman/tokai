@@ -5,7 +5,7 @@ import { Suspense, use } from "react";
 import { browser } from "react-dom";
 import { buttonVariants } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
-import { useTally } from "@/lib/store";
+import { useTokAi } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 function DefaultActions() {
@@ -18,7 +18,7 @@ function DefaultActions() {
 
 function Actions() {
   use(browser("Whether you have saved stats lives in localStorage."));
-  const { own, sample } = useTally();
+  const { own, sample } = useTokAi();
   if (own.length === 0 && !sample) return <DefaultActions />;
   return (
     <Link href="/stats" className={buttonVariants({ size: "sm" })}>
