@@ -112,7 +112,7 @@ export function YearPage() {
   return (
     <main className="bg-[#251C6B] text-white">
       <h1 className="sr-only">{show.year} with AI, as a 12-second countdown</h1>
-      <section className="relative h-dvh min-h-[34rem] overflow-hidden">
+      <section data-cursor-off className="relative h-dvh min-h-[34rem] overflow-hidden">
         <Player
           show={show}
           startAt={startAt}
@@ -192,17 +192,11 @@ export function YearPage() {
                     <SendLink variant="light" className="hidden pointer-coarse:inline-flex" />
                   </>
                 )}
-                <Button
-                  className="bg-white/15 hover:bg-white/25"
-                  onClick={() => play(Date.now() + 200)}
-                >
+                <Button variant="glass" onClick={() => play(Date.now() + 200)}>
                   <Play className="fill-current" aria-hidden /> {still ? "Play" : "Play again"}
                 </Button>
                 {untilStart > 0 && untilStart < DAY && (
-                  <Button
-                    className="bg-white/15 hover:bg-white/25"
-                    onClick={() => play(midnightStart())}
-                  >
+                  <Button variant="glass" onClick={() => play(midnightStart())}>
                     <Moon aria-hidden /> Land on midnight
                   </Button>
                 )}

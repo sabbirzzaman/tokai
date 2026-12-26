@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Pixelify_Sans, Poppins } from "next/font/google";
+import { CursorTag } from "@/components/cursor-tag";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
-  axes: ["opsz", "wdth"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const pixelify = Pixelify_Sans({
+  variable: "--font-pixelify",
+  subsets: ["latin"],
 });
 
 const jetbrains = JetBrains_Mono({
@@ -23,13 +29,19 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f5f9",
+  themeColor: "#eaf3ff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${jetbrains.variable} h-full`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html
+      lang="en"
+      className={`${poppins.variable} ${pixelify.variable} ${jetbrains.variable} h-full`}
+    >
+      <body className="flex min-h-full flex-col">
+        {children}
+        <CursorTag />
+      </body>
     </html>
   );
 }

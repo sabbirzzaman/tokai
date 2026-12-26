@@ -34,7 +34,7 @@ function Big({ children, className }: { children: string; className?: string }) 
 
 function Lead({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[11cqw] leading-[1.02] font-bold tracking-[-0.03em] text-balance squeeze">
+    <p className="text-[11cqw] leading-[1.02] font-bold tracking-[-0.03em] squeeze text-balance">
       {children}
     </p>
   );

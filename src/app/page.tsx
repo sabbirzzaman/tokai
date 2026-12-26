@@ -1,46 +1,18 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { Check, Lock, X } from "lucide-react";
-import { HeroCountdown } from "@/components/countdown/hero-countdown";
+import { Check, Lock, Play, X } from "lucide-react";
+import { CityHero } from "@/components/city/city-hero";
 import { SendLink } from "@/components/countdown/send-link";
 import { Logo } from "@/components/logo";
 import { SampleButton } from "@/components/sample-button";
 import { SiteHeader } from "@/components/site-header";
-import { Tally } from "@/components/tally";
 import { AccuracyBadge, ToolAvatar } from "@/components/tool-avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { CLI_COMMAND, CLI_TOOLS } from "@/lib/agent-prompt";
 import { isAvailable } from "@/lib/availability";
-import { COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
-import { CHAT_TOOLS, CODE_TOOLS, TOOLS, type Tool, type ToolId } from "@/lib/tools";
+import { COUNTDOWN_PATH, COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
+import { CHAT_TOOLS, CODE_TOOLS, type Tool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
-
-// A sample month for the hero: which AI led each active day.
-const HERO_DAYS: ToolId[] = [
-  "claude-code",
-  "chatgpt",
-  "claude-code",
-  "claude-code",
-  "claude",
-  "chatgpt",
-  "claude-code",
-  "claude-code",
-  "chatgpt",
-  "claude-code",
-  "claude",
-  "claude-code",
-  "claude-code",
-  "chatgpt",
-  "claude-code",
-  "claude-code",
-  "claude",
-  "claude-code",
-  "chatgpt",
-  "claude-code",
-  "claude-code",
-  "claude-code",
-  "chatgpt",
-];
 
 const STEPS = [
   {
@@ -109,115 +81,70 @@ function ToolRow({ tool }: { tool: Tool }) {
   );
 }
 
+function Command() {
+  return (
+    <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-ink pointer-coarse:hidden">
+      One command:
+      <code className="rounded-full bg-ink px-3 py-1 font-mono text-[13px] text-white">
+        {CLI_COMMAND}
+      </code>
+      No account, no upload.
+    </p>
+  );
+}
+
+const HEADLINE = "text-[clamp(2.5rem,6vw,5rem)] leading-[1.04] font-semibold text-balance squeeze";
+const KEY_PHRASE =
+  "mt-1 block -rotate-2 bg-linear-to-r from-ultra via-grape to-[#d6249f] bg-clip-text pb-2 text-[1.5em] leading-[0.95] text-transparent pixel";
+const LEAD = "mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-balance text-ink/80";
+
 function Hero() {
   return (
-    <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-16 lg:pb-28">
-      <div>
-        <h1 className="text-[clamp(3rem,7.2vw,6.25rem)] leading-[0.9] font-extrabold tracking-[-0.025em] text-balance squeeze">
-          Is your AI plan worth it?
-        </h1>
-        <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-soft sm:text-xl">
-          See what your coding agent would cost at API prices, next to what you pay. Plus streaks,
-          peak hours and where your prompts go across ChatGPT, Claude and your coding tools. Your
-          chats never leave your device.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <Link href="/connect?tool=claude-code" className={buttonVariants({ size: "lg" })}>
-            Get your number
-          </Link>
-          <SampleButton variant="outline" size="lg" />
-        </div>
-        <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-          One command:
-          <code className="rounded-full bg-ink px-3 py-1 font-mono text-[13px] text-white">
-            {CLI_COMMAND}
-          </code>
-          No account, no upload.
-        </p>
+    <section className="mx-auto max-w-4xl px-5 pt-6 text-center sm:px-8">
+      <h1 className={HEADLINE}>
+        Is your AI plan <span className={KEY_PHRASE}>worth it?</span>
+      </h1>
+      <p className={LEAD}>
+        See what your coding agent would cost at API prices, next to what you pay. Your chats never
+        leave your device.
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link href="/connect?tool=claude-code" className={buttonVariants({ size: "lg" })}>
+          Get your number
+        </Link>
+        <SampleButton variant="outline" size="lg" />
       </div>
-
-      <figure className="relative rounded-[32px] bg-sheet p-6 shadow-[0_1px_0_#dfddec,0_30px_60px_-30px_rgba(25,21,65,0.25)] sm:p-9">
-        <figcaption className="flex items-baseline justify-between gap-4">
-          <span className="text-[15px] font-semibold">November</span>
-          <span className="rounded-full bg-wash px-2.5 py-1 text-xs text-ink-soft">Sample</span>
-        </figcaption>
-        <Tally
-          animate
-          duration={1600}
-          className="mt-7 gap-x-4 gap-y-4"
-          groupClassName="h-[clamp(3.25rem,7vw,4.75rem)] w-[clamp(3rem,6.4vw,4.4rem)]"
-          strokeWidth={5}
-          label="Tally of 23 active days in a sample month"
-          marks={HERO_DAYS.map((t) => ({ color: TOOLS[t].color }))}
-        />
-        <div className="mt-8 flex items-end gap-3">
-          <span className="text-[clamp(4rem,9vw,6.5rem)] leading-[0.8] font-bold num">23</span>
-          <span className="pb-1 text-lg leading-tight text-ink-soft">
-            active days
-            <br />
-            out of 30
-          </span>
-        </div>
-        <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
-          {(["claude-code", "chatgpt", "claude"] as const).map((t) => (
-            <li key={t} className="flex items-center gap-2">
-              <span className="h-3 w-1.5 rounded-full" style={{ background: TOOLS[t].color }} />
-              {TOOLS[t].name}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] bg-ultra px-5 py-4 text-white">
-          <span className="text-[clamp(2.5rem,5vw,3.25rem)] leading-none font-bold num">$612</span>
-          <span className="text-sm leading-tight text-white/80">
-            of Claude Code
-            <br />
-            at API prices
-          </span>
-          <span className="ml-auto rounded-full bg-sun px-3.5 py-1.5 text-sm font-bold text-ink">
-            3.1× a $200 plan
-          </span>
-        </div>
-      </figure>
+      <Command />
     </section>
   );
 }
 
 function SeasonHero() {
   return (
-    <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[1.25fr_1fr] lg:pt-14 lg:pb-24">
-      <div>
-        <h1 className="text-[clamp(3rem,7.2vw,6.25rem)] leading-[0.9] font-extrabold tracking-[-0.025em] text-balance squeeze">
-          Your {COUNTDOWN_YEAR} with AI, in 12 seconds.
-        </h1>
-        <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-soft sm:text-xl">
-          A New Year&apos;s countdown made from your own year. Every second is a month, and every
-          day you used Claude Code is a firework. Start it at 11:59:48 on December 31 and it lands
-          on midnight.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <Link
-            href="/connect?tool=claude-code"
-            className={cn(buttonVariants({ size: "lg" }), "pointer-coarse:hidden")}
-          >
-            Make my countdown
-          </Link>
-          <SendLink size="lg" className="hidden pointer-coarse:inline-flex" />
-          <SampleButton variant="outline" size="lg">
-            See sample stats
-          </SampleButton>
-        </div>
-        <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft pointer-coarse:hidden">
-          One command:
-          <code className="rounded-full bg-ink px-3 py-1 font-mono text-[13px] text-white">
-            {CLI_COMMAND}
-          </code>
-          No account, no upload.
-        </p>
-        <p className="mt-5 hidden text-sm text-ink-soft pointer-coarse:block">
-          It takes one command on the computer where you use Claude Code. No account, no upload.
-        </p>
+    <section className="mx-auto max-w-4xl px-5 pt-6 text-center sm:px-8">
+      <h1 className={HEADLINE}>
+        Your {COUNTDOWN_YEAR} with AI is <span className={KEY_PHRASE}>a city</span>
+      </h1>
+      <p className={LEAD}>
+        Every week you used Claude Code is a building. The busier the week, the taller it gets.
+        Build yours, then count down to {COUNTDOWN_YEAR + 1} with it.
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link
+          href="/connect?tool=claude-code"
+          className={cn(buttonVariants({ size: "lg" }), "pointer-coarse:hidden")}
+        >
+          Build my city
+        </Link>
+        <SendLink size="lg" className="hidden pointer-coarse:inline-flex" />
+        <Link href={COUNTDOWN_PATH} className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Play className="fill-current" aria-hidden /> Play the countdown
+        </Link>
       </div>
-      <HeroCountdown />
+      <Command />
+      <p className="mt-5 hidden text-sm text-ink pointer-coarse:block">
+        It takes one command on the computer where you use Claude Code. No account, no upload.
+      </p>
     </section>
   );
 }
@@ -226,14 +153,22 @@ function SeasonHero() {
 export default async function Home() {
   "use cache";
   cacheLife("hours");
+  const today = new Date();
+  const season = countdownSeason(today) !== null;
   return (
     <>
-      <SiteHeader />
       <main className="flex-1">
-        {countdownSeason(new Date()) ? <SeasonHero /> : <Hero />}
+        <CityHero year={season ? COUNTDOWN_YEAR : today.getFullYear()}>
+          <SiteHeader />
+          {season ? <SeasonHero /> : <Hero />}
+        </CityHero>
 
         {/* How it works */}
-        <section id="how" className="scroll-mt-8 border-y border-line bg-sheet">
+        <section
+          id="how"
+          data-cursor="Speedrunner"
+          className="scroll-mt-8 border-y border-line bg-sheet"
+        >
           <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
             <h2 className="max-w-2xl text-4xl leading-[1] font-bold tracking-[-0.035em] squeeze sm:text-5xl">
               Three steps, about two minutes.
@@ -255,6 +190,7 @@ export default async function Home() {
         {/* Supported AIs */}
         <section
           id="pick"
+          data-cursor="Collector"
           className="mx-auto w-full max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 sm:py-24"
         >
           <div className="grid gap-10">
@@ -297,7 +233,7 @@ export default async function Home() {
         </section>
 
         {/* Privacy */}
-        <section id="privacy" className="scroll-mt-8 bg-ink text-white">
+        <section id="privacy" data-cursor="Secret keeper" className="scroll-mt-8 bg-ink text-white">
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_1fr]">
             <div>
               <Lock className="size-8 text-sun" aria-hidden />
@@ -349,7 +285,10 @@ export default async function Home() {
         </section>
 
         {/* Share */}
-        <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-2">
+        <section
+          data-cursor="Show-off"
+          className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-2"
+        >
           <div className="order-2 lg:order-1">
             {/* eslint-disable-next-line @next/next/no-img-element -- generated PNG, not a static asset */}
             <img
@@ -377,7 +316,7 @@ export default async function Home() {
         </section>
 
         {/* FAQ */}
-        <section className="border-t border-line bg-sheet">
+        <section data-cursor="Curious mind" className="border-t border-line bg-sheet">
           <div className="mx-auto w-full max-w-3xl px-5 py-20 sm:px-8">
             <h2 className="text-4xl leading-[1] font-bold tracking-[-0.035em] squeeze">
               Questions

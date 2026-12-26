@@ -13,7 +13,7 @@ export type Size = keyof typeof SIZES;
 /** The page's font for canvas text, once it has loaded. */
 export async function canvasFont(): Promise<string> {
   const css = getComputedStyle(document.documentElement);
-  const family = `${css.getPropertyValue("--font-bricolage") || "sans-serif"}, sans-serif`;
+  const family = `${css.getPropertyValue("--font-poppins") || "sans-serif"}, sans-serif`;
   await Promise.all([
     document.fonts.load(`800 100px ${family}`),
     document.fonts.load(`500 100px ${family}`),

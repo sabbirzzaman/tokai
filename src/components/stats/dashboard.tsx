@@ -134,7 +134,7 @@ function Persona({ stats, onPlay }: { stats: PeriodStats; onPlay: () => void }) 
       </h2>
       {stats.archetype ? (
         <>
-          <p className="mt-3 text-[clamp(2.5rem,5vw,3.4rem)] leading-[0.92] font-extrabold tracking-[-0.04em] text-sun squeeze">
+          <p className="mt-3 text-[clamp(2.5rem,5vw,3.4rem)] leading-[0.92] font-extrabold tracking-[-0.04em] squeeze text-sun">
             {stats.archetype.name}
           </p>
           <p className="mt-4 leading-snug text-white/80">{stats.archetype.line}</p>
@@ -343,7 +343,7 @@ export function Dashboard() {
               disabled={!stats.prompts}
             >
               <Play className="fill-current" aria-hidden />
-              Recap
+              <span className="max-sm:sr-only">Recap</span>
             </Button>
             <Button size="sm" onClick={() => setShare(true)} disabled={!stats.prompts}>
               <Share2 aria-hidden />
@@ -396,9 +396,9 @@ export function Dashboard() {
               </Link>
             )}
             <Button
-              variant={countdown ? "default" : "light"}
+              variant={countdown ? "glass" : "light"}
               size="sm"
-              className={countdown ? "bg-white/15 hover:bg-white/25" : "ml-auto"}
+              className={countdown ? undefined : "ml-auto"}
               onClick={() => {
                 setPeriod("year");
                 setOffset(wrapped.offset);

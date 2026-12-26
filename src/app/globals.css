@@ -6,30 +6,33 @@
 
 /*
  * TokAi visual system
- * Ink is ballpoint indigo, not black: tally marks are counted in pen.
- * Ultramarine is the one action color. Pink, sun and mint stay in the
- * share card, the story and the data, never in chrome.
+ * Your year is a city at sunset. Pale blue, lilac and pink behind everything,
+ * white cards on top, and blue to purple for the thing to press. The full
+ * sunset (sun, ember, rose) belongs to the city, the data and share images.
  */
 @theme {
-  --color-ink: #191541;
-  --color-ink-soft: #57537a;
-  --color-paper: #f4f5f9;
+  --color-ink: #101828;
+  --color-ink-soft: #4a5565;
+  --color-paper: #f5f7ff;
   --color-sheet: #ffffff;
-  --color-line: #dfddec;
-  --color-wash: #ebeaf6;
-  --color-ultra: #3d2bff;
-  --color-ultra-deep: #2a1bd1;
-  --color-pop: #ff4d8d;
-  --color-sun: #ffc83d;
+  --color-line: #e1e3f4;
+  --color-wash: #eceffd;
+  --color-ultra: #2563eb;
+  --color-ultra-deep: #1d4fd0;
+  --color-grape: #7c3aed;
+  --color-pop: #ec4899;
+  --color-sun: #fdd047;
+  --color-ember: #fb923c;
   --color-mint: #2bd99f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-bricolage);
+  --font-sans: var(--font-poppins);
   --font-mono: var(--font-jetbrains);
-  --font-heading: var(--font-bricolage);
+  --font-pixel: var(--font-pixelify);
+  --font-heading: var(--font-poppins);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -56,24 +59,24 @@
 }
 
 :root {
-  --background: #f4f5f9;
-  --foreground: #191541;
+  --background: #f5f7ff;
+  --foreground: #101828;
   --card: #ffffff;
-  --card-foreground: #191541;
+  --card-foreground: #101828;
   --popover: #ffffff;
-  --popover-foreground: #191541;
-  --primary: #3d2bff;
+  --popover-foreground: #101828;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
-  --secondary: #ebeaf6;
-  --secondary-foreground: #191541;
-  --muted: #ebeaf6;
-  --muted-foreground: #57537a;
-  --accent: #ebeaf6;
-  --accent-foreground: #191541;
+  --secondary: #eceffd;
+  --secondary-foreground: #101828;
+  --muted: #eceffd;
+  --muted-foreground: #4a5565;
+  --accent: #eceffd;
+  --accent-foreground: #101828;
   --destructive: #c8243f;
-  --border: #dfddec;
-  --input: #dfddec;
-  --ring: #3d2bff;
+  --border: #e1e3f4;
+  --input: #e1e3f4;
+  --ring: #2563eb;
   --radius: 0.875rem;
 }
 
@@ -83,11 +86,13 @@
   }
   html {
     @apply font-sans;
-    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
   }
+  html {
+    @apply bg-background;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
   }
   ::selection {
     background: var(--color-sun);
@@ -99,19 +104,72 @@
   }
 }
 
+/* Big numbers. */
 @utility num {
-  /* Bricolage's condensed width: big numbers that still fit on a phone. */
-  font-variation-settings: "wdth" 75;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.045em;
 }
 
-@utility wide {
-  font-variation-settings: "wdth" 100;
-}
-
+/* Display headings. Poppins needs to be pulled in at large sizes. */
 @utility squeeze {
-  font-variation-settings: "wdth" 85;
+  letter-spacing: -0.045em;
+}
+
+/* The one key phrase on a screen: pixel type in sunset colors. */
+@utility pixel {
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+@utility dots {
+  background-image: radial-gradient(circle, rgb(147 51 234 / 0.24) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* A main card: white, with a thin blue to pink edge. */
+@utility edge {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(135deg, #3b82f6, #a855f7 55%, #ec4899) border-box;
+}
+
+/* The page behind everything. Fixed, so long pages don't stretch the colors. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle, rgb(147 51 234 / 0.24) 1px, transparent 1px),
+    linear-gradient(160deg, #eaf3ff, #f5efff 50%, #fdeff7);
+  background-size:
+    20px 20px,
+    auto;
+}
+
+/*
+ * Pixel cursors for a mouse. They replace the image of the real cursor, so they
+ * never lag. Unlayered on purpose: they must win over cursor utilities.
+ */
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --cursor-arrow:
+      image-set(url("/cursors/arrow.png") 1x, url("/cursors/arrow@2x.png") 2x) 2 2, auto;
+    --cursor-hand:
+      image-set(url("/cursors/hand.png") 1x, url("/cursors/hand@2x.png") 2x) 7 2, pointer;
+    cursor: var(--cursor-arrow);
+  }
+  a,
+  button:not(:disabled),
+  label,
+  summary,
+  select,
+  [role="button"],
+  .cursor-pointer {
+    cursor: var(--cursor-hand);
+  }
 }
 
 /* Tally strokes draw themselves once, like a pen. */
