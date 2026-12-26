@@ -1,0 +1,160 @@
+"use client";
+
+import { Check, LoaderCircle, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { parseAgentJson, type AgentImport } from "@/lib/agent-import";
+import { IMPORT_HASH_KEY } from "@/lib/payload";
+import { importDays } from "@/lib/store";
+import { TOOLS } from "@/lib/tools";
+import { Summary } from "./prompt-connect";
+
+type State =
+  | { kind: "reading" }
+  | { kind: "empty" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; value: AgentImport };
+
+function fromBase64Url(s: string): Uint8Array {
+  const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function gunzip(bytes: Uint8Array): Promise<string> {
+  const stream = new Blob([bytes as BlobPart])
+    .stream()
+    .pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).text();
+}
+
+/**
+ * Reads the totals `npx tally` packed into the URL fragment. The fragment is
+ * never sent to a server; we read it here, then wipe it from the address bar
+ * and history.
+ */
+async function readFragment(): Promise<State> {
+  const packed = new URLSearchParams(window.location.hash.slice(1)).get(IMPORT_HASH_KEY);
+  if (!packed) return { kind: "empty" };
+  window.history.replaceState(null, "", window.location.pathname);
+  try {
+    const json: unknown = JSON.parse(await gunzip(fromBase64Url(packed)));
+    const result = parseAgentJson(json);
+    return result.ok
+      ? { kind: "ready", value: result.value }
+      : { kind: "error", message: result.error };
+  } catch {
+    return {
+      kind: "error",
+      message:
+        "This link got cut off on the way, so Tally couldn't read it. Run npx tally --out tally.json and drop the file instead.",
+    };
+  }
+}
+
+// The fragment is wiped on first read, so effects that run twice (React's
+// Strict Mode in dev) must share that first read instead of starting over.
+let firstRead: Promise<State> | null = null;
+function readOnce(): Promise<State> {
+  if (!firstRead || window.location.hash) firstRead = readFragment();
+  return firstRead;
+}
+
+export function LinkImport() {
+  const router = useRouter();
+  const [state, setState] = useState<State>({ kind: "reading" });
+
+  useEffect(() => {
+    let live = true;
+    const read = () => readOnce().then((s) => live && setState(s));
+    read();
+    // A second `npx tally` link opened in a tab already on this page only
+    // changes the fragment, which doesn't reload the page.
+    const onHash = () => {
+      if (!window.location.hash) return;
+      setState({ kind: "reading" });
+      read();
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      live = false;
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, []);
+
+  if (state.kind === "reading") {
+    return (
+      <div className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
+        <LoaderCircle className="size-8 animate-spin text-ultra" aria-hidden />
+        <p className="text-lg font-semibold">Reading your totals on this device</p>
+      </div>
+    );
+  }
+
+  if (state.kind !== "ready") {
+    return (
+      <div className="max-w-2xl">
+        <h1 className="text-5xl leading-[0.95] font-bold tracking-[-0.04em] squeeze">
+          {state.kind === "empty" ? "Nothing to import here." : "That link didn't work."}
+        </h1>
+        <p
+          role={state.kind === "error" ? "alert" : undefined}
+          className="mt-4 text-lg leading-relaxed text-ink-soft"
+        >
+          {state.kind === "empty"
+            ? "This page opens when you run npx tally in a terminal. It reads your coding agent's logs and sends the totals here."
+            : state.message}
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/connect?tool=claude-code" className={buttonVariants({ size: "lg" })}>
+            Connect Claude Code
+          </Link>
+          <Link href="/stats" className={buttonVariants({ variant: "outline", size: "lg" })}>
+            Go to my stats
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const { value } = state;
+  return (
+    <div className="max-w-3xl">
+      <p className="flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
+        <Check className="size-4" aria-hidden /> Read from your link, on this device
+      </p>
+      <h1 className="mt-3 text-[clamp(2.75rem,7vw,4.5rem)] leading-[0.92] font-bold tracking-[-0.04em] squeeze">
+        Your {TOOLS[value.tool].name} totals are here.
+      </h1>
+      <div className="mt-10 rounded-[28px] bg-sheet p-6 shadow-[0_1px_0_#dfddec] sm:p-8">
+        <Summary value={value} />
+      </div>
+      <div className="mt-5 flex gap-3 rounded-[18px] bg-mint/15 p-4 text-sm leading-relaxed">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#0b7a55]" aria-hidden />
+        <p>
+          Only daily numbers, model names and folder names. They&apos;ll be saved in this browser.
+          Days you&apos;ve imported before are replaced, not added twice.
+        </p>
+      </div>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Button
+          size="lg"
+          onClick={() => {
+            importDays(value.records);
+            firstRead = null;
+            router.push("/stats");
+          }}
+        >
+          Add to my stats
+        </Button>
+        <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          Don&apos;t save
+        </Link>
+      </div>
+    </div>
+  );
+}

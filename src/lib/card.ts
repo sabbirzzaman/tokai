@@ -1,5 +1,6 @@
 import type { PeriodStats } from "./stats";
 import { TOOL_IDS, type ToolId } from "./tools";
+import { planVerdict } from "./value";
 
 export const CARD_THEMES = ["ultra", "pop", "sun", "ink"] as const;
 export type CardTheme = (typeof CARD_THEMES)[number];
@@ -21,11 +22,20 @@ export type CardData = {
   peakHour: number | null;
   archetype: string | null;
   split: { tool: ToolId; share: number }[];
+  /** Coding-agent usage at API list price, whole dollars. Null when hidden or none. */
+  value: number | null;
+  /** What the plan cost over the period, whole dollars. Null when not set or per-use. */
+  planCost: number | null;
   sample: boolean;
 };
 
-export function cardData(stats: PeriodStats, opts: { tokens: boolean; sample: boolean }): CardData {
+export function cardData(
+  stats: PeriodStats,
+  opts: { tokens: boolean; sample: boolean; value?: boolean; plan?: number | null },
+): CardData {
   const noun = { week: "week", month: "month", year: "year" }[stats.range.period];
+  const showValue = (opts.value ?? true) && stats.value.dollars >= 1;
+  const verdict = showValue ? planVerdict(stats.value, opts.plan ?? null) : null;
   return {
     title: stats.range.title,
     heading: `My ${noun} with AI`,
@@ -37,6 +47,8 @@ export function cardData(stats: PeriodStats, opts: { tokens: boolean; sample: bo
     peakHour: stats.peakHour,
     archetype: stats.archetype?.name ?? null,
     split: stats.split.slice(0, 4).map((s) => ({ tool: s.tool, share: s.share })),
+    value: showValue ? Math.round(stats.value.dollars) : null,
+    planCost: verdict ? Math.max(1, Math.round(verdict.planCost)) : null,
     sample: opts.sample,
   };
 }
@@ -56,6 +68,8 @@ export function cardQuery(d: CardData, theme: CardTheme, format: CardFormat): st
   if (d.tokens !== null) q.set("tk", String(d.tokens));
   if (d.peakHour !== null) q.set("ph", String(d.peakHour));
   if (d.archetype) q.set("ar", d.archetype);
+  if (d.value !== null) q.set("v", String(d.value));
+  if (d.value !== null && d.planCost !== null) q.set("pc", String(d.planCost));
   if (d.sample) q.set("sample", "1");
   return q.toString();
 }
@@ -97,6 +111,8 @@ export function parseCardQuery(q: URLSearchParams): {
       peakHour: ph !== null && ph !== "" ? num(ph, 23) : null,
       archetype: q.get("ar") ? text(q.get("ar"), "") : null,
       split,
+      value: q.has("v") ? num(q.get("v"), 1e8) : null,
+      planCost: q.has("v") && q.has("pc") ? num(q.get("pc"), 1e7) || null : null,
       sample: q.get("sample") === "1",
     },
   };

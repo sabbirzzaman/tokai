@@ -1,3 +1,4 @@
+import type { ModelUsage } from "./pricing";
 import type { ToolId } from "./tools";
 
 /**
@@ -19,6 +20,12 @@ export type DayRecord = {
   projects: Record<string, number>;
   /** Prompts per local hour, 24 values. Missing when the source has no times. */
   hours?: number[];
+  /**
+   * Exact tokens per model, split the way API pricing needs them. Only coding
+   * agents imported with the CLI (or the v2 prompt) have it; it's what the
+   * "API value" numbers are computed from.
+   */
+  usage?: Record<string, ModelUsage>;
 };
 
 export const recordKey = (r: Pick<DayRecord, "tool" | "d">) => `${r.tool}:${r.d}`;

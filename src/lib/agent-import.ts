@@ -1,6 +1,8 @@
 import { z } from "zod";
+import type { ModelUsage } from "./pricing";
 import { TOOLS, type ToolId } from "./tools";
 import type { DayRecord } from "./types";
+import { apiValue } from "./value";
 
 /**
  * The coding-agent prompt returns pre-aggregated daily numbers. This schema is
@@ -22,9 +24,13 @@ const counts = z
   .record(label, count)
   .refine((r) => Object.keys(r).length <= 200, "Too many names in one day");
 
-const day = z
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dates must look like 2026-11-28");
+const hours = z.array(count).length(24);
+const tools = z.enum(["claude-code", "codex", "gemini-cli", "cursor", "copilot"]);
+
+const dayV1 = z
   .object({
-    d: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dates must look like 2026-11-28"),
+    d: date,
     prompts: count,
     sessions: count,
     in: count,
@@ -32,18 +38,51 @@ const day = z
     cache: count,
     models: counts.default({}),
     projects: counts.default({}),
-    h: z.array(count).length(24).optional(),
+    h: hours.optional(),
   })
   .strict();
 
-const payload = z
+const modelUsage = z
+  .object({ n: count, in: count, out: count, cw5: count, cw1: count, cr: count })
+  .strict();
+
+const dayV2 = z
   .object({
-    tally: z.literal(1),
-    tool: z.enum(["claude-code", "codex", "gemini-cli", "cursor", "copilot"]),
-    tz: z.string().max(64).optional(),
-    days: z.array(day).min(1, "The block has no days in it").max(5000),
+    d: date,
+    prompts: count,
+    sessions: count,
+    in: count,
+    out: count,
+    cw: count,
+    cr: count,
+    models: z
+      .record(label, modelUsage)
+      .refine((r) => Object.keys(r).length <= 50, "Too many models in one day")
+      .default({}),
+    projects: counts.default({}),
+    h: hours.optional(),
   })
   .strict();
+
+const payload = z.discriminatedUnion("tally", [
+  z
+    .object({
+      tally: z.literal(1),
+      tool: tools,
+      tz: z.string().max(64).optional(),
+      days: z.array(dayV1).min(1, "The block has no days in it").max(5000),
+    })
+    .strict(),
+  z
+    .object({
+      tally: z.literal(2),
+      tool: tools,
+      tz: z.string().max(64).optional(),
+      via: z.string().max(32).optional(),
+      days: z.array(dayV2).min(1, "The block has no days in it").max(5000),
+    })
+    .strict(),
+]);
 
 export type AgentImport = {
   tool: ToolId;
@@ -55,6 +94,8 @@ export type AgentImport = {
     tokens: number;
     first: string;
     last: string;
+    /** Dollars at API list price, or null when the block has no per-model usage. */
+    value: number | null;
   };
 };
 
@@ -84,7 +125,11 @@ export function parseAgentPaste(text: string, expectedTool?: ToolId): ImportResu
         "The JSON is cut off or malformed. Ask your agent to save it to a file and drop the file here instead.",
     };
   }
+  return parseAgentJson(json, expectedTool);
+}
 
+/** Validates an already-parsed block, from a paste, a file or the CLI link. */
+export function parseAgentJson(json: unknown, expectedTool?: ToolId): ImportResult {
   const parsed = payload.safeParse(json);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -98,7 +143,7 @@ export function parseAgentPaste(text: string, expectedTool?: ToolId): ImportResu
     return { ok: false, error: `${issue.message}${where}.` };
   }
 
-  const { tool, days } = parsed.data;
+  const { tool } = parsed.data;
   if (expectedTool && tool !== expectedTool) {
     return {
       ok: false,
@@ -106,36 +151,53 @@ export function parseAgentPaste(text: string, expectedTool?: ToolId): ImportResu
     };
   }
 
+  const exact = TOOLS[tool].accuracy === "exact";
   const merged = new Map<string, DayRecord>();
-  for (const x of days) {
-    // The same day twice in one paste: the later one wins, never a sum.
-    merged.set(x.d, {
-      tool,
-      d: x.d,
-      prompts: x.prompts,
-      sessions: x.sessions,
-      tokens: { input: x.in, output: x.out, cache: x.cache },
-      exact: TOOLS[tool].accuracy === "exact",
-      models: x.models,
-      projects: x.projects,
-      hours: x.h,
-    });
+  // The same day twice in one block: the later one wins, never a sum.
+  if (parsed.data.tally === 1) {
+    for (const x of parsed.data.days) {
+      merged.set(x.d, {
+        tool,
+        d: x.d,
+        prompts: x.prompts,
+        sessions: x.sessions,
+        tokens: { input: x.in, output: x.out, cache: x.cache },
+        exact,
+        models: x.models,
+        projects: x.projects,
+        hours: x.h,
+      });
+    }
+  } else {
+    for (const x of parsed.data.days) {
+      const usage: Record<string, ModelUsage> = x.models;
+      merged.set(x.d, {
+        tool,
+        d: x.d,
+        prompts: x.prompts,
+        sessions: x.sessions,
+        tokens: { input: x.in, output: x.out, cache: x.cw + x.cr },
+        exact,
+        models: Object.fromEntries(Object.entries(usage).map(([m, u]) => [m, u.n])),
+        projects: x.projects,
+        hours: x.h,
+        usage,
+      });
+    }
   }
   const records = [...merged.values()].sort((a, b) => a.d.localeCompare(b.d));
+  return { ok: true, value: { tool, records, summary: summarize(records) } };
+}
 
+/** The numbers shown after an import, before anything is saved. */
+export function summarize(records: DayRecord[]): AgentImport["summary"] {
   return {
-    ok: true,
-    value: {
-      tool,
-      records,
-      summary: {
-        days: records.length,
-        prompts: records.reduce((s, r) => s + r.prompts, 0),
-        sessions: records.reduce((s, r) => s + r.sessions, 0),
-        tokens: records.reduce((s, r) => s + r.tokens.input + r.tokens.output + r.tokens.cache, 0),
-        first: records[0].d,
-        last: records[records.length - 1].d,
-      },
-    },
+    days: records.length,
+    prompts: records.reduce((s, r) => s + r.prompts, 0),
+    sessions: records.reduce((s, r) => s + r.sessions, 0),
+    tokens: records.reduce((s, r) => s + r.tokens.input + r.tokens.output + r.tokens.cache, 0),
+    first: records[0]?.d ?? "",
+    last: records[records.length - 1]?.d ?? "",
+    value: records.some((r) => r.usage) ? apiValue(records).dollars : null,
   };
 }

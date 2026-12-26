@@ -8,18 +8,21 @@ import { parseAgentPaste, type AgentImport } from "@/lib/agent-import";
 import { AGENT_OUTPUT_FILE, AGENT_PROMPTS } from "@/lib/agent-prompt";
 import { formatShort } from "@/lib/dates";
 import { formatCompact, formatInt } from "@/lib/format";
+import { formatUsd } from "@/lib/pricing";
 import { importDays } from "@/lib/store";
 import type { Tool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import { DropZone } from "./drop-zone";
 
-function Summary({ value }: { value: AgentImport }) {
+export function Summary({ value }: { value: AgentImport }) {
   const s = value.summary;
   const items = [
     { n: formatInt(s.days), l: s.days === 1 ? "day" : "days" },
     { n: formatInt(s.prompts), l: "prompts" },
-    { n: formatInt(s.sessions), l: "sessions" },
     { n: formatCompact(s.tokens), l: "tokens" },
+    s.value !== null
+      ? { n: formatUsd(s.value), l: "at API prices" }
+      : { n: formatInt(s.sessions), l: "sessions" },
   ];
   return (
     <div>
@@ -35,7 +38,10 @@ function Summary({ value }: { value: AgentImport }) {
         ))}
       </dl>
       <p className="mt-4 text-sm text-ink-soft">
-        {formatShort(s.first)} to {formatShort(s.last)}, exact token counts.
+        {formatShort(s.first)} to {formatShort(s.last)},{" "}
+        {value.records.every((r) => r.exact)
+          ? "exact token counts."
+          : "tokens estimated from text length."}
       </p>
     </div>
   );
@@ -138,7 +144,7 @@ export function PromptConnect({
             value={text}
             onChange={(e) => setText(e.target.value)}
             spellCheck={false}
-            placeholder='{"tally":1,"tool":"claude-code","days":[…]}'
+            placeholder={`{"tally":2,"tool":"claude-code","days":[…]}`}
             aria-invalid={result ? !result.ok : undefined}
             aria-describedby="paste-status"
             className={cn(

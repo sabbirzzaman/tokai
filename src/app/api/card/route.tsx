@@ -5,7 +5,8 @@ import type { NextRequest } from "next/server";
 import { CARD_FORMATS, cardData, parseCardQuery, type CardTheme } from "@/lib/card";
 import { formatHour } from "@/lib/dates";
 import { formatCompact, formatInt } from "@/lib/format";
-import { sampleRecords } from "@/lib/sample";
+import { formatUsd } from "@/lib/pricing";
+import { SAMPLE_PLAN, sampleRecords } from "@/lib/sample";
 import { computeStats } from "@/lib/stats";
 import { TOOLS } from "@/lib/tools";
 
@@ -109,7 +110,11 @@ export async function GET(request: NextRequest) {
 
   // The landing page shows a sample card without passing numbers.
   if (q.get("sample") === "1" && !q.has("a")) {
-    data = cardData(computeStats(sampleRecords(), "month", 0), { tokens: true, sample: true });
+    data = cardData(computeStats(sampleRecords(), "month", 0), {
+      tokens: true,
+      sample: true,
+      plan: SAMPLE_PLAN,
+    });
   }
 
   const { w, h } = CARD_FORMATS[format];
@@ -117,7 +122,14 @@ export async function GET(request: NextRequest) {
   const story = format === "story";
   const [regular, bold] = await fonts;
 
+  // With a dollar value, money is the headline and active days join the stats.
+  const money = data.value !== null;
+  const usd = money ? formatUsd(data.value!) : "";
+  const moneySize = (story ? 1.2 : 1) * (usd.length <= 4 ? 300 : usd.length <= 6 ? 240 : 190);
+  const multiple = money && data.planCost ? data.value! / data.planCost : null;
+
   const stats = [
+    ...(money ? [{ n: `${data.active}/${data.of}`, l: "days active" }] : []),
     { n: formatInt(data.prompts), l: "prompts" },
     { n: `${data.streak}`, l: "day streak" },
     ...(data.peakHour !== null ? [{ n: formatHour(data.peakHour), l: "peak hour" }] : []),
@@ -174,36 +186,82 @@ export async function GET(request: NextRequest) {
         >
           {data.heading}
         </span>
-        <div
-          style={{ display: "flex", alignItems: "flex-end", gap: 28, marginTop: story ? 60 : 36 }}
-        >
-          <span
-            style={{
-              fontSize: story ? 400 : 330,
-              fontWeight: 800,
-              lineHeight: 0.8,
-              letterSpacing: -18,
-            }}
-          >
-            {data.active}
-          </span>
-          <span
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              fontSize: 44,
-              lineHeight: 1.1,
-              color: c.soft,
-              paddingBottom: 8,
-            }}
-          >
-            <span>active days</span>
-            <span>out of {data.of}</span>
-          </span>
-        </div>
-        {data.active > 0 && data.active <= 35 && (
-          <div style={{ display: "flex", marginTop: story ? 70 : 44 }}>
-            <TallyRow count={data.active} fg={c.fg} slash={c.slash} size={story ? 92 : 78} />
+        {money ? (
+          <div style={{ display: "flex", flexDirection: "column", marginTop: story ? 60 : 52 }}>
+            <span
+              style={{
+                fontSize: moneySize,
+                fontWeight: 800,
+                lineHeight: 0.8,
+                letterSpacing: -moneySize * 0.05,
+              }}
+            >
+              {usd}
+            </span>
+            <span style={{ fontSize: 44, color: c.soft, marginTop: 30 }}>
+              of AI coding at API prices
+            </span>
+            {multiple !== null && (
+              <div style={{ display: "flex", alignItems: "center", gap: 22, marginTop: 30 }}>
+                <span
+                  style={{
+                    display: "flex",
+                    background: c.accent,
+                    color: c.bg,
+                    borderRadius: 999,
+                    padding: "6px 30px 10px",
+                    fontSize: 72,
+                    fontWeight: 800,
+                    letterSpacing: -2,
+                  }}
+                >
+                  {`${multiple >= 10 ? Math.round(multiple) : multiple.toFixed(1)}×`}
+                </span>
+                <span style={{ fontSize: 44, lineHeight: 1.1 }}>
+                  {`what I paid (${formatUsd(data.planCost!)})`}
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-end",
+                gap: 28,
+                marginTop: story ? 60 : 36,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: story ? 400 : 330,
+                  fontWeight: 800,
+                  lineHeight: 0.8,
+                  letterSpacing: -18,
+                }}
+              >
+                {data.active}
+              </span>
+              <span
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  fontSize: 44,
+                  lineHeight: 1.1,
+                  color: c.soft,
+                  paddingBottom: 8,
+                }}
+              >
+                <span>active days</span>
+                <span>out of {data.of}</span>
+              </span>
+            </div>
+            {data.active > 0 && data.active <= 35 && (
+              <div style={{ display: "flex", marginTop: story ? 70 : 44 }}>
+                <TallyRow count={data.active} fg={c.fg} slash={c.slash} size={story ? 92 : 78} />
+              </div>
+            )}
           </div>
         )}
       </div>

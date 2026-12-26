@@ -58,24 +58,29 @@ function Segmented<T extends string>({
 export function ShareSheet({
   stats,
   sample,
+  plan,
   open,
   onOpenChange,
 }: {
   stats: PeriodStats;
   sample: boolean;
+  /** Monthly plan price, 0 for pay-per-use, null when not picked. */
+  plan: number | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const [theme, setTheme] = useState<CardTheme>("ultra");
   const [format, setFormat] = useState<CardFormat>("post");
   const [tokens, setTokens] = useState(true);
+  const [value, setValue] = useState(true);
+  const hasValue = stats.value.dollars >= 1;
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const src = useMemo(
-    () => `/api/card?${cardQuery(cardData(stats, { tokens, sample }), theme, format)}`,
-    [stats, tokens, sample, theme, format],
+    () => `/api/card?${cardQuery(cardData(stats, { tokens, sample, value, plan }), theme, format)}`,
+    [stats, tokens, sample, value, plan, theme, format],
   );
   const filename = `tally-${stats.range.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
@@ -198,6 +203,25 @@ export function ShareSheet({
                 ))}
               </div>
             </fieldset>
+
+            {hasValue && (
+              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[16px] bg-paper px-4 py-2.5">
+                <span>
+                  <span className="block text-[15px] font-medium">Show what it was worth</span>
+                  <span className="block text-sm text-ink-soft">
+                    {plan
+                      ? "Value at API prices, compared with your plan"
+                      : "Value at API prices. Pick your plan on the dashboard to compare"}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={value}
+                  onChange={(e) => setValue(e.target.checked)}
+                  className="size-5 shrink-0 accent-[#3D2BFF]"
+                />
+              </label>
+            )}
 
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[16px] bg-paper px-4">
               <span className="text-[15px] font-medium">Show token count</span>

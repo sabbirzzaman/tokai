@@ -14,6 +14,8 @@ import { recordKey, type DayRecord } from "./types";
 
 const DAYS_KEY = "tally.v1.days";
 const SAMPLE_KEY = "tally.v1.sample";
+/** What the person pays per month for their coding-agent plan, in dollars. */
+const PLAN_KEY = "tally.v1.plan";
 const CHANGE_EVENT = "tally:change";
 
 export type Snapshot = {
@@ -96,11 +98,32 @@ export function removeTool(tool: ToolId) {
 export function deleteAll() {
   localStorage.removeItem(DAYS_KEY);
   localStorage.removeItem(SAMPLE_KEY);
+  localStorage.removeItem(PLAN_KEY);
   notify();
 }
 
 export function setSample(on: boolean) {
   if (on) localStorage.setItem(SAMPLE_KEY, "1");
   else localStorage.removeItem(SAMPLE_KEY);
+  notify();
+}
+
+export { SAMPLE_PLAN } from "./sample";
+
+function getPlan(): number | null {
+  const raw = localStorage.getItem(PLAN_KEY);
+  if (raw === null) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/** Monthly plan price in dollars; 0 means pay-as-you-go; null means not chosen yet. */
+export function usePlan(): number | null {
+  return useSyncExternalStore(subscribe, getPlan, () => null);
+}
+
+export function setPlan(monthly: number | null) {
+  if (monthly === null || monthly < 0) localStorage.removeItem(PLAN_KEY);
+  else localStorage.setItem(PLAN_KEY, String(Math.round(monthly * 100) / 100));
   notify();
 }

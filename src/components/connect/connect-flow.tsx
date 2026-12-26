@@ -8,8 +8,11 @@ import { SampleButton } from "@/components/sample-button";
 import { AccuracyBadge, ToolAvatar } from "@/components/tool-avatar";
 import { buttonVariants } from "@/components/ui/button";
 import type { AgentImport } from "@/lib/agent-import";
+import { CLI_TOOLS } from "@/lib/agent-prompt";
+import { isAvailable } from "@/lib/availability";
 import { CHAT_TOOLS, CODE_TOOLS, isToolId, TOOLS, type Tool, type ToolId } from "@/lib/tools";
 import { cn } from "@/lib/utils";
+import { CliConnect } from "./cli-connect";
 import { ExportConnect } from "./export-connect";
 import { ConnectedPanel, PromptConnect } from "./prompt-connect";
 
@@ -28,10 +31,10 @@ function ToolChip({ tool, selected }: { tool: Tool; selected: boolean }) {
       <ToolAvatar
         tool={tool.id}
         size="sm"
-        className={cn("rounded-full", tool.status === "soon" && !selected && "opacity-45")}
+        className={cn("rounded-full", !isAvailable(tool) && !selected && "opacity-45")}
       />
       {tool.name}
-      {tool.status === "soon" && (
+      {!isAvailable(tool) && (
         <span className={cn("text-xs", selected ? "text-white/60" : "text-ink-soft")}>Soon</span>
       )}
     </Link>
@@ -105,6 +108,7 @@ export function ConnectFlow() {
   const tool = TOOLS[toolId];
   const [connected, setConnected] = useState<{ tool: ToolId; value: AgentImport } | null>(null);
   const done = connected?.tool === toolId ? connected.value : null;
+  const hasCli = CLI_TOOLS.includes(toolId);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8">
@@ -122,11 +126,13 @@ export function ConnectFlow() {
             <p className="mt-2 text-ink-soft">
               {tool.method === "export"
                 ? "With your official data export"
-                : "With one copy-paste prompt"}
+                : hasCli
+                  ? "With one terminal command"
+                  : "With one copy-paste prompt"}
             </p>
           </div>
         </div>
-        {tool.status === "ready" && <AccuracyBadge accuracy={tool.accuracy} />}
+        {isAvailable(tool) && <AccuracyBadge accuracy={tool.accuracy} />}
       </div>
 
       <nav
@@ -147,10 +153,36 @@ export function ConnectFlow() {
       <div className="mt-10">
         {done ? (
           <ConnectedPanel value={done} toolName={tool.name} />
-        ) : tool.status === "soon" ? (
+        ) : !isAvailable(tool) ? (
           <ComingSoon tool={tool} />
         ) : tool.method === "export" ? (
-          <ExportConnect key={toolId} tool={tool} />
+          <ExportConnect
+            key={toolId}
+            tool={tool}
+            onConnected={(value) => setConnected({ tool: toolId, value })}
+          />
+        ) : hasCli ? (
+          <>
+            <CliConnect />
+            <details className="group mt-14 border-t border-line pt-6">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                <span
+                  aria-hidden
+                  className="grid size-8 place-items-center rounded-full bg-wash text-xl leading-none transition-transform group-open:rotate-45"
+                >
+                  +
+                </span>
+                Can&apos;t run commands? Use a prompt or a file instead
+              </summary>
+              <div className="mt-8">
+                <PromptConnect
+                  key={toolId}
+                  tool={tool}
+                  onConnected={(value) => setConnected({ tool: toolId, value })}
+                />
+              </div>
+            </details>
+          </>
         ) : (
           <PromptConnect
             key={toolId}
