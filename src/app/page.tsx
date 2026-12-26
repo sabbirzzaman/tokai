@@ -57,7 +57,7 @@ const FAQ = [
   },
   {
     q: "Where does my data go?",
-    a: "It stays on your device. Your browser keeps the daily totals and discards the rest, and you can delete everything from the stats page at any time. The one exception is the share card: when you open the share screen, the numbers on the card go to our server to draw the image. Your chats and project names never do.",
+    a: "It stays on your device. Your browser keeps the daily totals, and you can delete them from the stats page at any time. Share cards and videos are made in your browser too.",
   },
 ];
 
