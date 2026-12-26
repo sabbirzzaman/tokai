@@ -1,5 +1,8 @@
 /** The logo's shapes, for a 190 × 64 box. Used by the SVG logo and the countdown canvas. */
 
+/** The address on images people share. */
+export const SITE = "usetokai.vercel.app";
+
 /** The gate's curved roof. */
 export const ROOF = "M3 11 Q32 17 61 11 L61 19 Q32 24.5 3 19 Z";
 

@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Room to show something in a frame, not on a phone held either way. */
+@custom-variant framed (@media (width >= 40rem) and (height >= 32rem));
 
 /*
  * TokAi visual system
@@ -230,19 +232,6 @@
   }
 }
 
-/* Tally strokes draw themselves once, like a pen. */
-@keyframes tally-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.tally-stroke {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: tally-draw 280ms cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
-}
-
 @keyframes story-in {
   from {
     opacity: 0;
@@ -255,10 +244,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tally-stroke {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
   .story-in,
   .neon-sign {
     animation: none;

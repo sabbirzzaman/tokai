@@ -32,6 +32,10 @@ export type City = {
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const WEEKS = 52;
 
+/** Height for an amount of work: small amounts still show, none is an empty lot. */
+export const heightOf = (amount: number, top: number) =>
+  amount > 0 ? Math.max(0.08, (amount / top) ** 0.7) : 0;
+
 export function buildCity(show: Show): City {
   const weekly = show.mode === "months";
   const count = weekly ? WEEKS : show.levels.length;
@@ -56,7 +60,7 @@ export function buildCity(show: Show): City {
     const beat = weekly
       ? addDays(start, Math.min(from + 3, show.levels.length - 1)).getMonth()
       : Math.floor(from / 7);
-    return { from, to, days, beat, height: volume ? Math.max(0.08, (volume / top) ** 0.7) : 0 };
+    return { from, to, days, beat, height: heightOf(volume, top) };
   });
 
   const signs: City["signs"] = [];

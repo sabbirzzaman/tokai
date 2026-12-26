@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { drawFrame, END } from "@/lib/countdown/draw";
-import { canvasFont, SIZES, type Size } from "@/lib/countdown/render";
+import { canvasFont } from "@/lib/fonts";
+import { SIZES, type Size } from "@/lib/countdown/render";
 import type { Show } from "@/lib/countdown/show";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";

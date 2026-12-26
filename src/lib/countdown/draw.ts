@@ -1,4 +1,4 @@
-import { ROOF, WORDMARK } from "../brand";
+import { ROOF, SITE, WORDMARK } from "../brand";
 import { formatInt } from "../format";
 import { beats, type Show } from "./show";
 
@@ -15,7 +15,6 @@ export const COUNT = 12;
 export const END = 16;
 
 const COLORS = ["#FFC83D", "#FF4D8D", "#2BD99F", "#8F80FF", "#FFFFFF"];
-const SITE = "usetokai.vercel.app";
 
 export type Frame = {
   w: number;

@@ -17,7 +17,7 @@ import { browser } from "react-dom";
 import { useCity } from "@/components/city/use-city";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { APPROACH, drawCity, drawWeather, layout, RISE, WALK, type Scene } from "@/lib/city/draw";
-import { canvasFont } from "@/lib/countdown/render";
+import { canvasFont } from "@/lib/fonts";
 import { formatInt } from "@/lib/format";
 
 type Phase = "outside" | "walking" | "arrived";

@@ -1,19 +1,18 @@
 "use client";
 
 import { Download, LoaderCircle, Share2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { CARD_THEMES, cardData, cardQuery, type CardFormat, type CardTheme } from "@/lib/card";
+import { CARD_LIGHTS, cardData, type CardFormat, type CardLight } from "@/lib/card";
+import { renderCard } from "@/lib/card-draw";
+import { periodCity } from "@/lib/city/period";
 import type { PeriodStats } from "@/lib/stats";
+import type { DayRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const SWATCH: Record<CardTheme, { bg: string; name: string }> = {
-  ultra: { bg: "#3D2BFF", name: "Ultramarine" },
-  pop: { bg: "#FF4D8D", name: "Pink" },
-  sun: { bg: "#FFC83D", name: "Sun" },
-  ink: { bg: "#191541", name: "Ink" },
-};
+const LIGHT_NAMES: Record<CardLight, string> = { pink: "Pink", cyan: "Cyan", amber: "Amber" };
+const LIGHTS = Object.keys(CARD_LIGHTS) as CardLight[];
 
 function Segmented<T extends string>({
   label,
@@ -29,15 +28,13 @@ function Segmented<T extends string>({
   return (
     <fieldset>
       <legend className="text-sm font-medium">{label}</legend>
-      <div className="mt-2 inline-flex rounded-full bg-wash p-1">
+      <div className="mt-2 inline-flex rounded-[4px] bg-wash p-1">
         {options.map((o) => (
           <label
             key={o.value}
             className={cn(
               "relative flex h-9 cursor-pointer items-center rounded-[4px] px-4 text-sm font-medium has-focus-visible:outline-3 has-focus-visible:outline-neon",
-              value === o.value
-                ? "bg-sheet shadow-[0_1px_2px_rgba(25,21,65,0.15)]"
-                : "text-ink-soft",
+              value === o.value ? "bg-neon text-night" : "text-ink-soft hover:text-ink",
             )}
           >
             <input
@@ -57,74 +54,72 @@ function Segmented<T extends string>({
 
 export function ShareSheet({
   stats,
+  records,
   sample,
   plan,
   open,
   onOpenChange,
 }: {
   stats: PeriodStats;
+  records: DayRecord[];
   sample: boolean;
   /** Monthly plan price, 0 for pay-per-use, null when not picked. */
   plan: number | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [theme, setTheme] = useState<CardTheme>("ultra");
+  const [light, setLight] = useState<CardLight>("pink");
   const [format, setFormat] = useState<CardFormat>("post");
   const [tokens, setTokens] = useState(true);
   const [value, setValue] = useState(true);
   const hasValue = stats.value.dollars >= 1;
-  const [busy, setBusy] = useState<"download" | "share" | null>(null);
-  const [loaded, setLoaded] = useState<string | null>(null);
+  const [card, setCard] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const src = useMemo(
-    () => `/api/card?${cardQuery(cardData(stats, { tokens, sample, value, plan }), theme, format)}`,
-    [stats, tokens, sample, value, plan, theme, format],
+  const data = useMemo(
+    () => cardData(stats, { tokens, sample, value, plan }),
+    [stats, tokens, sample, value, plan],
   );
-  const filename = `tokai-${stats.range.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
-  const canShare = typeof navigator !== "undefined" && "share" in navigator;
+  const place = useMemo(() => periodCity(stats, records), [stats, records]);
+  const name = `tokai-${stats.range.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
 
-  async function getFile() {
-    const res = await fetch(src);
-    if (!res.ok) throw new Error("render failed");
-    const blob = await res.blob();
-    return new File([blob], filename, { type: "image/png" });
-  }
+  // Drawn as soon as anything changes, so saving and sharing never have to wait.
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    renderCard(data, place, format, light, name)
+      .then((file) => {
+        if (!live) return;
+        setCard({ file, url: URL.createObjectURL(file) });
+        setError(null);
+      })
+      .catch(() => live && setError("This browser couldn't draw the card."));
+    return () => {
+      live = false;
+    };
+  }, [open, data, place, format, light, name]);
+  useEffect(() => () => void (card && URL.revokeObjectURL(card.url)), [card]);
 
-  async function download() {
-    setBusy("download");
-    setError(null);
-    try {
-      const file = await getFile();
-      const url = URL.createObjectURL(file);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setError("The card didn't render. Try again in a moment.");
-    } finally {
-      setBusy(null);
-    }
+  const canShare = card !== null && "share" in navigator;
+
+  function download() {
+    if (!card) return;
+    const a = document.createElement("a");
+    a.href = card.url;
+    a.download = card.file.name;
+    a.click();
   }
 
   async function share() {
-    setBusy("share");
+    if (!card) return;
     setError(null);
     try {
-      const file = await getFile();
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `My ${stats.range.title} with AI` });
-      } else {
-        await download();
-      }
+      if (navigator.canShare?.({ files: [card.file] })) {
+        await navigator.share({ files: [card.file] });
+      } else download();
     } catch (e) {
       if ((e as Error).name !== "AbortError")
-        setError("Sharing didn't work here. Download the card instead.");
-    } finally {
-      setBusy(null);
+        setError("Sharing didn't work here. Save the card instead.");
     }
   }
 
@@ -135,22 +130,18 @@ export function ShareSheet({
           <div className="flex items-center justify-center bg-paper p-6 sm:rounded-l-[8px] sm:p-8">
             <div
               className={cn(
-                "relative w-full overflow-hidden rounded-[4px] bg-wash shadow-[0_20px_40px_-20px_rgba(25,21,65,0.45)]",
+                "relative w-full overflow-hidden rounded-[4px] bg-night",
                 format === "post" ? "aspect-[4/5] max-w-72" : "aspect-[9/16] max-w-56",
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- generated PNG */}
-              <img
-                key={src}
-                src={src}
-                alt={`Share card for ${stats.range.title}: ${stats.activeDays} active days, ${stats.prompts} prompts`}
-                className={cn(
-                  "size-full object-cover transition-opacity",
-                  loaded === src ? "opacity-100" : "opacity-0",
-                )}
-                onLoad={() => setLoaded(src)}
-              />
-              {loaded !== src && (
+              {card ? (
+                // eslint-disable-next-line @next/next/no-img-element -- drawn on this device
+                <img
+                  src={card.url}
+                  alt={`${data.heading}: ${data.sign} ${data.about}, above a city where taller buildings are busier ${stats.range.period === "year" ? "weeks" : "days"}`}
+                  className="size-full object-cover"
+                />
+              ) : (
                 <LoaderCircle
                   className="absolute inset-0 m-auto size-7 animate-spin text-ink-soft"
                   aria-hidden
@@ -162,11 +153,11 @@ export function ShareSheet({
           <div className="flex flex-col gap-6 p-6 sm:p-8">
             <div>
               <DialogTitle className="text-3xl leading-tight font-bold squeeze">
-                Share your {stats.range.title}
+                Share your {stats.range.period === "week" ? "week" : stats.range.title}
               </DialogTitle>
               <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-                The card has numbers only. No project names, chat titles or anything you wrote. Our
-                server draws the image, so the numbers on it are sent there.
+                It&apos;s drawn on this device and nothing is uploaded. It has numbers only: no
+                project names, chat titles or anything you wrote.
               </DialogDescription>
             </div>
 
@@ -181,25 +172,25 @@ export function ShareSheet({
             />
 
             <fieldset>
-              <legend className="text-sm font-medium">Color</legend>
+              <legend className="text-sm font-medium">Sign color</legend>
               <div className="mt-2 flex gap-2">
-                {CARD_THEMES.map((t) => (
+                {LIGHTS.map((x) => (
                   <label
-                    key={t}
+                    key={x}
                     className={cn(
-                      "grid size-11 cursor-pointer place-items-center rounded-full border-2 has-focus-visible:outline-3 has-focus-visible:outline-neon",
-                      theme === t ? "border-ink" : "border-transparent",
+                      "grid size-11 cursor-pointer place-items-center rounded-[4px] border-2 has-focus-visible:outline-3 has-focus-visible:outline-neon",
+                      light === x ? "border-ink" : "border-line hover:border-ink/40",
                     )}
                   >
                     <input
                       type="radio"
-                      name="card-color"
+                      name="card-light"
                       className="sr-only"
-                      checked={theme === t}
-                      onChange={() => setTheme(t)}
+                      checked={light === x}
+                      onChange={() => setLight(x)}
                     />
-                    <span className="size-8 rounded-full" style={{ background: SWATCH[t].bg }} />
-                    <span className="sr-only">{SWATCH[t].name}</span>
+                    <span className="size-6 rounded-[2px]" style={{ background: CARD_LIGHTS[x] }} />
+                    <span className="sr-only">{LIGHT_NAMES[x]}</span>
                   </label>
                 ))}
               </div>
@@ -212,7 +203,7 @@ export function ShareSheet({
                   <span className="block text-sm text-ink-soft">
                     {plan
                       ? "Value at API prices, compared with your plan"
-                      : "Value at API prices. Pick your plan on the dashboard to compare"}
+                      : "Value at API prices. Pick your plan on the stats page to compare"}
                   </span>
                 </span>
                 <input
@@ -246,24 +237,18 @@ export function ShareSheet({
             )}
 
             <div className="mt-auto flex flex-wrap gap-3">
-              <Button onClick={download} disabled={busy !== null}>
-                {busy === "download" ? (
-                  <LoaderCircle className="animate-spin" aria-hidden />
-                ) : (
-                  <Download aria-hidden />
-                )}
-                Download PNG
-              </Button>
               {canShare && (
-                <Button variant="outline" onClick={share} disabled={busy !== null}>
-                  {busy === "share" ? (
-                    <LoaderCircle className="animate-spin" aria-hidden />
-                  ) : (
-                    <Share2 aria-hidden />
-                  )}
-                  Share
+                <Button onClick={share}>
+                  <Share2 aria-hidden /> Share
                 </Button>
               )}
+              <Button
+                variant={canShare ? "outline" : "default"}
+                onClick={download}
+                disabled={!card}
+              >
+                <Download aria-hidden /> Save image
+              </Button>
             </div>
           </div>
         </div>

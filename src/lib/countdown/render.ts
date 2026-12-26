@@ -1,3 +1,4 @@
+import { canvasFont } from "../fonts";
 import { drawFrame, END } from "./draw";
 import type { Show } from "./show";
 
@@ -9,17 +10,6 @@ export const SIZES = {
   post: { w: 1080, h: 1350, inset: 0 },
 } as const;
 export type Size = keyof typeof SIZES;
-
-/** The page's font for canvas text, once it has loaded. */
-export async function canvasFont(): Promise<string> {
-  const css = getComputedStyle(document.documentElement);
-  const family = `${css.getPropertyValue("--font-chakra") || "sans-serif"}, sans-serif`;
-  await Promise.all([
-    document.fonts.load(`700 100px ${family}`),
-    document.fonts.load(`600 100px ${family}`),
-  ]).catch(() => undefined);
-  return family;
-}
 
 function sheet(size: Size) {
   const canvas = document.createElement("canvas");

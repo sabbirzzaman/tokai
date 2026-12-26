@@ -25,6 +25,8 @@ export type Scene = {
   city: City;
   /** The year on the gate. The sign at the end of the avenue is the next one. */
   year: number;
+  /** What the gate says, when it isn't the year. */
+  sign?: string;
   /** Seconds since the scene opened. */
   t: number;
   /** Seconds since the person walked in, or null while outside. */
@@ -350,7 +352,7 @@ function board(ctx: Ctx, c: Camera, text: string, z: number, color: string, fami
 }
 
 /** The logo's gate, lit up. `foot` is the ground it stands on. */
-function gate(ctx: Ctx, cx: number, foot: number, height: number, year: number, family: string) {
+function gate(ctx: Ctx, cx: number, foot: number, height: number, sign: string, family: string) {
   const u = height / 25;
   glow(ctx, cx, foot - 8 * u, 24 * u, PINK, 0.4);
   ctx.save();
@@ -394,11 +396,13 @@ function gate(ctx: Ctx, cx: number, foot: number, height: number, year: number, 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#ffd9ea";
-  ctx.fillText(String(year), cx, foot - 16.55 * u);
+  ctx.fillText(sign, cx, foot - 16.55 * u);
 }
 
 /** Avenue length up to the last building, whatever the number of lots. */
 const LENGTH = 23;
+/** How far away the gate stands. */
+const GATE = 0.84;
 /** How far the walk goes: it stops in front of the sign at the end. */
 const END = 1 + LENGTH + 0.4;
 
@@ -445,8 +449,11 @@ export function drawCity(ctx: Ctx, s: Scene) {
   ctx.save();
   const edge = f0 * zoom;
   if (outside) {
+    // Seen through the gate, not above it. The view opens up on the way in.
+    const roof = horizon + (EYE * f) / GATE - place.gate * (f / f0) * 0.84;
+    const top = Math.max(0, roof * (1 - at / 0.3));
     ctx.beginPath();
-    ctx.rect(cx - edge, 0, edge * 2, h);
+    ctx.rect(cx - edge, top, edge * 2, h);
     ctx.clip();
   }
   const rows = place.half;
@@ -582,33 +589,44 @@ export function drawCity(ctx: Ctx, s: Scene) {
     }
   }
 
-  const GATE = 0.84;
   if (GATE - at > 0.03) {
     const scale = (f / f0) * (GATE / (GATE - at));
-    gate(ctx, cx, horizon + (EYE * f) / (GATE - at), place.gate * scale, s.year, family);
+    gate(
+      ctx,
+      cx,
+      horizon + (EYE * f) / (GATE - at),
+      place.gate * scale,
+      s.sign ?? String(s.year),
+      family,
+    );
   }
 }
 
 /**
- * Picks one building out of the skyline: the city dims and this one lights up,
- * with a beam into the sky. `amount` is 0 to 1. Draw it over `drawCity`.
+ * Picks buildings out of the skyline: the city dims and these light up, with
+ * a beam into the sky. `amount` is 0 to 1. Draw it over `drawCity`.
  */
-export function drawPick(ctx: Ctx, s: Scene, i: number, amount: number) {
-  const { w, h, city } = s;
-  const lot = city.lots[i];
-  if (!lot || amount <= 0) return;
-  const place = layout(w, h, s.stage, city.lots.length);
+export function drawPick(ctx: Ctx, s: Scene, picks: number[], amount: number) {
+  if (!picks.length || amount <= 0) return;
   ctx.fillStyle = `rgba(7,7,15,${0.55 * amount})`;
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(0, 0, s.w, s.h);
+  const place = layout(s.w, s.h, s.stage, s.city.lots.length);
+  ctx.save();
+  ctx.translate(s.w / 2, place.ground);
+  for (const i of picks) spotlight(ctx, s.city, place, i, amount, picks.length);
+  ctx.restore();
+}
 
+/** `of` is how many are lit, so a row of them shares one glow instead of adding up. */
+function spotlight(ctx: Ctx, city: City, place: Layout, i: number, amount: number, of: number) {
+  const lot = city.lots[i];
+  if (!lot) return;
   const wide = Math.max(2, lotWide(place.slot));
   const high = Math.max(3, lot.height * place.tall);
   const lit = { ...look(i, city.lots.length, lot.height), bright: true };
   const x = lotX(place, i);
   // Ends below the words in the sky.
   const beam = Math.max(24, place.tall * 1.15 - high);
-  ctx.save();
-  ctx.translate(w / 2, place.ground);
   ctx.globalAlpha = amount;
   const up = ctx.createLinearGradient(0, -high, 0, -high - beam);
   up.addColorStop(0, alpha(lit.neon, 0.55));
@@ -620,10 +638,9 @@ export function drawPick(ctx: Ctx, s: Scene, i: number, amount: number) {
   down.addColorStop(1, alpha(lit.neon, 0));
   ctx.fillStyle = down;
   ctx.fillRect(x, 0, wide, high * 0.8);
-  glow(ctx, x + wide / 2, -high, 46, lit.neon, 0.5 * amount);
+  glow(ctx, x + wide / 2, -high, 46, lit.neon, (0.5 * amount) / of);
   ctx.globalAlpha = 1;
   if (amount > 0.4) tower(ctx, lit, i, x, wide, high);
-  ctx.restore();
 }
 
 export function drawWeather(ctx: Ctx, s: Scene) {

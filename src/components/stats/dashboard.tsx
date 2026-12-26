@@ -556,6 +556,8 @@ export function Dashboard() {
 
       <Story
         stats={stats}
+        records={snap.records}
+        sample={snap.sample}
         plan={plan}
         open={story}
         onOpenChange={setStory}
@@ -566,6 +568,7 @@ export function Dashboard() {
       />
       <ShareSheet
         stats={stats}
+        records={snap.records}
         sample={snap.sample}
         plan={plan}
         open={share}

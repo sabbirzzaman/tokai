@@ -2,91 +2,152 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useCallback, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Tally } from "@/components/tally";
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCityCanvas } from "@/components/city/use-city-canvas";
+import { Tube } from "@/components/neon-sign";
 import { Button } from "@/components/ui/button";
-import { formatDay, formatHour } from "@/lib/dates";
+import { lotOfDay, periodCity, type PeriodCity } from "@/lib/city/period";
+import { formatDay, formatHour, parseDay } from "@/lib/dates";
 import { formatInt, formatPct } from "@/lib/format";
 import { formatUsd } from "@/lib/pricing";
 import type { PeriodStats } from "@/lib/stats";
-import { TOOLS } from "@/lib/tools";
+import { TOOL_IDS, TOOLS } from "@/lib/tools";
+import type { DayRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { planVerdict } from "@/lib/value";
 
-type Slide = { bg: string; fg: "light" | "dark"; body: ReactNode };
+/**
+ * One slide: words in the sky, over the city. `picks` are the buildings the
+ * words are about, which light up below.
+ */
+type Slide = { body: ReactNode; picks?: number[] };
 
-/** Giant number sized to its length so "20" and "14,320" both fill the card. */
-function Big({ children, className }: { children: string; className?: string }) {
-  const size =
-    children.length <= 2
-      ? "text-[44cqw]"
-      : children.length <= 4
-        ? "text-[34cqw]"
-        : children.length <= 6
-          ? "text-[27cqw]"
-          : "text-[21cqw]";
+const PINK = "#ff2b84";
+const CYAN = "#18b9f0";
+const AMBER = "#ff9a1f";
+const MINT = "#12c98a";
+const VIOLET = "#8f6bff";
+
+/*
+ * Sizes are in --u, a hundredth of the slide's width, or less on a short
+ * screen, so the words always fit above the city.
+ */
+const u = (n: number) => `calc(${n} * var(--u))`;
+
+/** The one thing to read on a slide, as a neon sign. */
+function Neon({ children, color, size }: { children: string; color: string; size?: number }) {
+  // Sized to its length, so "20" and "14,320" both fill the slide.
+  const n = children.length;
+  const fitted = size ?? (n <= 2 ? 44 : n <= 4 ? 36 : n <= 6 ? 28 : 21);
   return (
-    <p className={cn(size, "leading-[0.8] font-bold num tracking-[-0.04em]", className)}>
-      {children}
+    <p className="font-tube leading-[1.05]" style={{ fontSize: u(fitted), color }}>
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <Tube id="tube-slide" size={fitted * 0.11} color={color} />
+      </svg>
+      {/* The padding gives the light room, or a short word's glow is cut off square. */}
+      <span className="-mx-[0.5em] block w-fit px-[0.5em] [filter:url(#tube-slide)]">
+        {children}
+      </span>
     </p>
   );
 }
 
 function Lead({ children }: { children: ReactNode }) {
-  return <p className="text-[11cqw] leading-[1.02] font-bold squeeze text-balance">{children}</p>;
+  return (
+    <p className="leading-[1.08] font-bold squeeze text-balance" style={{ fontSize: u(8.6) }}>
+      {children}
+    </p>
+  );
 }
 
-function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): Slide[] {
-  const noun = { week: "week", month: "month", year: "year" }[s.range.period];
+function Note({ children }: { children: ReactNode }) {
+  return (
+    <p
+      className="max-w-[90%] leading-snug text-ink-soft"
+      style={{ fontSize: u(5), marginTop: u(4) }}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** Bars with one of them lit. */
+function Bars({ values, lit, ends }: { values: number[]; lit: number; ends?: string[] }) {
+  const max = Math.max(1, ...values);
+  return (
+    <div aria-hidden style={{ marginTop: u(6) }}>
+      <div className="flex items-end gap-[3px]" style={{ height: u(22) }}>
+        {values.map((n, i) => (
+          <span
+            key={i}
+            className={cn("flex-1 rounded-t-[3px]", i === lit ? "bg-neon" : "bg-[#454a7a]")}
+            style={{ height: `${Math.max(3, (n / max) * 100)}%` }}
+          />
+        ))}
+      </div>
+      {ends && (
+        <div className="mt-2 flex justify-between text-sm text-ink-soft">
+          {ends.map((x) => (
+            <span key={x}>{x}</span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function buildSlides(
+  s: PeriodStats,
+  place: PeriodCity,
+  plan: number | null,
+  sample: boolean,
+  onShare: () => void,
+): Slide[] {
+  const { period } = s.range;
+  const name = period === "week" ? "week" : s.range.title.split(" ")[0];
   const slides: Slide[] = [
     {
-      bg: "#3D2BFF",
-      fg: "light",
       body: (
         <>
-          <p className="text-[4.6cqw] opacity-75">{s.range.title}</p>
-          <p className="mt-3 text-[20cqw] leading-[0.88] font-bold squeeze">Your {noun} with AI.</p>
-          <p className="mt-[6cqw] text-[4.6cqw] opacity-75">
-            Tap or press the right arrow to continue.
-          </p>
+          <Lead>{sample ? "A sample" : "Your"}</Lead>
+          <Neon color={PINK} size={name.length > 7 ? 18 : 28}>
+            {name}
+          </Neon>
+          <Lead>with AI.</Lead>
+          <Note>
+            {period === "week" && `${s.range.title}. `}
+            Tap or press the right arrow.
+          </Note>
         </>
       ),
     },
     {
-      bg: "#191541",
-      fg: "light",
       body: (
         <>
           <Lead>You showed up on</Lead>
-          <Big className="mt-[4cqw] text-sun">{String(s.activeDays)}</Big>
+          <Neon color={CYAN}>{String(s.activeDays)}</Neon>
           <Lead>of {s.elapsed} days.</Lead>
-          {s.marks.length > 0 && s.marks.length <= 62 && (
-            <Tally
-              animate
-              className="mt-[7cqw] gap-x-3"
-              groupClassName="h-10 w-9"
-              marks={s.marks.map((m) => ({
-                color: m.tool === "claude-code" ? "#8F80FF" : TOOLS[m.tool].color,
-              }))}
-              label={`${s.activeDays} active days`}
-            />
-          )}
+          <Note>
+            {s.streak.longestInPeriod > 1 && `${s.streak.longestInPeriod} of them in a row. `}
+            {place.city.lots[0].to > 1
+              ? "Every building below is a week."
+              : "Every building below is a day."}
+          </Note>
         </>
       ),
     },
     {
-      bg: "#FF4D8D",
-      fg: "dark",
+      picks: s.busiestDay ? lotOfDay(place, s.busiestDay.d) : [],
       body: (
         <>
           <Lead>You sent</Lead>
-          <Big className="mt-[4cqw]">{formatInt(s.prompts)}</Big>
-          <Lead>prompts.</Lead>
+          <Neon color={PINK}>{formatInt(s.prompts)}</Neon>
+          <Lead>{s.prompts === 1 ? "prompt." : "prompts."}</Lead>
           {s.busiestDay && (
-            <p className="mt-[7cqw] max-w-sm text-[5.2cqw] leading-snug">
+            <Note>
               The busiest day was {formatDay(s.busiestDay.d)}, with{" "}
               {formatInt(s.busiestDay.prompts)}.
-            </p>
+            </Note>
           )}
         </>
       ),
@@ -100,83 +161,62 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
         ? `${Math.round(verdict.multiple)}×`
         : `${verdict.multiple.toFixed(1)}×`
       : "";
+    const covered = s.value.coveredDays;
     slides.push({
-      bg: "#191541",
-      fg: "light",
       body: (
         <>
           <Lead>At API prices, your coding agent would have cost</Lead>
-          <Big className="mt-[4cqw] text-mint">{formatUsd(s.value.dollars)}</Big>
-          <p className="mt-[7cqw] max-w-sm text-[5.6cqw] leading-snug">
+          <Neon color={MINT}>{formatUsd(s.value.dollars)}</Neon>
+          <Note>
             {!verdict
               ? plan === 0
                 ? "That's what you paid, give or take, on pay-as-you-go."
-                : "Pick your plan on the dashboard to see if it paid off."
+                : "Pick your plan on the stats page to see if it paid off."
               : verdict.better === "plan"
-                ? `Your ${formatUsd(plan!)} plan gave you ${multiple} its price. Worth it.`
+                ? `That's ${multiple} what your ${formatUsd(plan!)} plan cost. Worth it.`
                 : `Your ${formatUsd(plan!)} plan cost more than that. Paying per use would have saved ${formatUsd(verdict.planCost - s.value.dollars)}.`}
-          </p>
+            {covered !== null &&
+              ` Counted over the ${formatInt(covered)} ${covered === 1 ? "day" : "days"} with full token counts.`}
+          </Note>
         </>
       ),
     });
   }
 
   if (s.hours && s.peakHour !== null) {
-    const max = Math.max(...s.hours);
     slides.push({
-      bg: "#FFC83D",
-      fg: "dark",
       body: (
         <>
-          <Lead>Prime time:</Lead>
-          <Big className="mt-[4cqw]">{formatHour(s.peakHour)}</Big>
-          <div className="mt-[8cqw] flex h-[22cqw] items-end gap-1" aria-hidden>
-            {s.hours.map((n, h) => (
-              <span
-                key={h}
-                className={cn(
-                  "flex-1 rounded-[4px]",
-                  h === s.peakHour ? "bg-night" : "bg-night/25",
-                )}
-                style={{ height: `${Math.max(4, (n / max) * 100)}%` }}
-              />
-            ))}
-          </div>
-          <div className="mt-2 flex justify-between text-sm opacity-70" aria-hidden>
-            <span>12 am</span>
-            <span>12 pm</span>
-            <span>11 pm</span>
-          </div>
+          <Lead>Your prime time is</Lead>
+          <Neon color={AMBER}>{formatHour(s.peakHour)}</Neon>
+          <Bars values={s.hours} lit={s.peakHour} ends={["12 am", "12 pm", "11 pm"]} />
         </>
       ),
     });
   }
 
   // Year recap: the biggest month and where the prompts went.
-  if (s.range.period === "year") {
+  if (period === "year") {
     const months = s.buckets.filter((b) => !b.future && b.total > 0);
     if (months.length >= 2) {
       const best = months.reduce((a, b) => (b.total > a.total ? b : a));
-      const max = Math.max(...s.buckets.map((b) => b.total), 1);
+      const month = parseDay(best.key).getMonth();
+      const start = parseDay(place.start);
+      const inMonth = place.city.lots.flatMap((lot, i) => {
+        // A week belongs to the month its middle day is in.
+        const middle = new Date(start);
+        middle.setDate(start.getDate() + Math.floor((lot.from + lot.to - 1) / 2));
+        return middle.getMonth() === month ? [i] : [];
+      });
       slides.push({
-        bg: "#FF4D8D",
-        fg: "dark",
+        picks: inMonth,
         body: (
           <>
             <Lead>Your biggest month was</Lead>
-            <p className="mt-[3cqw] text-[19cqw] leading-[0.86] font-bold squeeze">
+            <Neon color={VIOLET} size={best.long.split(" ")[0].length > 6 ? 17 : 26}>
               {best.long.split(" ")[0]}
-            </p>
-            <p className="mt-[3cqw] text-[5.4cqw]">{formatInt(best.total)} prompts.</p>
-            <div className="mt-[7cqw] flex h-[24cqw] items-end gap-1.5" aria-hidden>
-              {s.buckets.map((b) => (
-                <span
-                  key={b.key}
-                  className={cn("flex-1 rounded-[4px]", b === best ? "bg-night" : "bg-night/25")}
-                  style={{ height: `${Math.max(3, (b.total / max) * 100)}%` }}
-                />
-              ))}
-            </div>
+            </Neon>
+            <Note>{formatInt(best.total)} prompts. It&apos;s lit up below.</Note>
           </>
         ),
       });
@@ -185,29 +225,33 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
     const top = s.projects.slice(0, 3);
     if (top.length) {
       slides.push({
-        bg: "#FFFFFF",
-        fg: "dark",
         body: (
           <>
-            <Lead>Where your prompts went</Lead>
-            <ol className="mt-[7cqw] space-y-[4cqw]">
+            <Lead>You worked most on</Lead>
+            <ol
+              className="flex flex-col [@media(height<32rem)]:flex-row [@media(height<32rem)]:gap-10!"
+              style={{ gap: u(3.5), marginTop: u(6) }}
+            >
               {top.map((p, i) => (
-                <li key={p.name} className="flex items-baseline gap-4">
-                  <span className="text-[9cqw] leading-none font-bold num text-ultra">{i + 1}</span>
+                <li key={`${p.tool}-${p.name}`} className="flex items-baseline gap-4">
+                  <span className="w-[0.7em] font-bold num text-neon" style={{ fontSize: u(8) }}>
+                    {i + 1}
+                  </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[6cqw] leading-tight font-bold">
+                    <span
+                      className="block truncate leading-tight font-bold"
+                      style={{ fontSize: u(6) }}
+                    >
                       {p.name}
                     </span>
-                    <span className="text-[4.4cqw] opacity-70">
+                    <span className="text-ink-soft" style={{ fontSize: u(4.2) }}>
                       {formatInt(p.prompts)} prompts in {TOOLS[p.tool].name}
                     </span>
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="mt-[7cqw] text-[4.2cqw] opacity-60">
-              Only you see these names. Share cards never include them.
-            </p>
+            <Note>Only you see these names.</Note>
           </>
         ),
       });
@@ -216,32 +260,39 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
 
   if (s.split.length) {
     const top = s.split[0];
+    const shares = [...s.split].sort((a, b) => TOOL_IDS.indexOf(a.tool) - TOOL_IDS.indexOf(b.tool));
     slides.push({
-      bg: "#F4F5F9",
-      fg: "dark",
       body: (
         <>
-          <Lead>
-            {s.split.length === 1
-              ? `All of it went to ${TOOLS[top.tool].name}.`
-              : `${TOOLS[top.tool].name} got ${formatPct(top.share)} of your prompts.`}
-          </Lead>
-          <ul className="mt-[7cqw] space-y-5">
-            {s.split.map((x) => (
-              <li key={x.tool}>
-                <div className="flex items-baseline justify-between text-[4.6cqw] font-medium">
-                  {TOOLS[x.tool].name}
-                  <span className="text-3xl font-bold num">{formatPct(x.share)}</span>
-                </div>
-                <div className="mt-2 h-4 rounded-full bg-wash">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${x.share * 100}%`, background: TOOLS[x.tool].color }}
+          <Lead>{s.split.length === 1 ? "All of it went to" : "Your favorite was"}</Lead>
+          <Neon color={CYAN} size={TOOLS[top.tool].name.length > 8 ? 14.5 : 21}>
+            {TOOLS[top.tool].name}
+          </Neon>
+          {s.split.length > 1 && (
+            <div style={{ marginTop: u(6), fontSize: u(4.8) }}>
+              <div aria-hidden className="flex gap-[2px]" style={{ height: u(3.4) }}>
+                {shares.map((x) => (
+                  <span
+                    key={x.tool}
+                    style={{ flexGrow: x.share, background: TOOLS[x.tool].color }}
                   />
-                </div>
-              </li>
-            ))}
-          </ul>
+                ))}
+              </div>
+              <ul className="mt-[1em] space-y-[0.35em]">
+                {shares.map((x) => (
+                  <li key={x.tool} className="flex items-center gap-[0.6em]">
+                    <span
+                      aria-hidden
+                      className="size-[0.7em]"
+                      style={{ background: TOOLS[x.tool].color }}
+                    />
+                    <span className="flex-1">{TOOLS[x.tool].name}</span>
+                    <span className="font-bold num">{formatPct(x.share)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </>
       ),
     });
@@ -251,21 +302,18 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
   const dec25 = s.dayTotals.findIndex((x) => x.d.endsWith("-12-25"));
   const dec25Prompts = s.dayTotals[dec25]?.total ?? 0;
   const seenAfter = s.dayTotals.slice(dec25 + 1).some((x) => x.total > 0);
-  if (s.range.period === "year" && dec25 >= 0 && (dec25Prompts > 0 || seenAfter)) {
+  if (period === "year" && dec25 >= 0 && (dec25Prompts > 0 || seenAfter)) {
     slides.push({
-      bg: "#FFC83D",
-      fg: "dark",
+      picks: lotOfDay(place, s.dayTotals[dec25].d),
       body: (
         <>
           <Lead>Did you take December 25 off?</Lead>
-          <div className="mt-[4cqw]">
-            <Big>{dec25Prompts > 0 ? "Nope" : "Yes"}</Big>
-          </div>
-          <p className="mt-[6cqw] max-w-sm text-[5.2cqw] leading-snug">
+          <Neon color={AMBER}>{dec25Prompts > 0 ? "Nope" : "Yes"}</Neon>
+          <Note>
             {dec25Prompts > 0
               ? `${formatInt(dec25Prompts)} ${dec25Prompts === 1 ? "prompt" : "prompts"} that day.`
               : "Not a single prompt that day."}
-          </p>
+          </Note>
         </>
       ),
     });
@@ -273,64 +321,75 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
 
   if (s.archetype) {
     slides.push({
-      bg: "#2BD99F",
-      fg: "dark",
       body: (
         <>
           <Lead>Your AI personality</Lead>
-          <p className="mt-[4cqw] text-[18cqw] leading-[0.86] font-bold squeeze">
-            {s.archetype.name}
-          </p>
-          <p className="mt-[6cqw] max-w-sm text-[5.2cqw] leading-snug">{s.archetype.line}</p>
+          <div style={{ marginTop: u(2) }}>
+            <Neon color={VIOLET} size={18}>
+              {s.archetype.name}
+            </Neon>
+          </div>
+          <Note>{s.archetype.line}</Note>
         </>
       ),
     });
   }
 
   slides.push({
-    bg: "#3D2BFF",
-    fg: "light",
     body: (
       <>
-        <Lead>That&apos;s your {noun}.</Lead>
-        <p className="mt-4 max-w-sm text-[5.2cqw] leading-snug opacity-80">
-          Turn it into a card for your story or the group chat. It only has the numbers you just
+        <Lead>That&apos;s your {name}.</Lead>
+        <Note>
+          Put your city on a card for your story or the group chat. It only has numbers you just
           saw.
-        </p>
-        <Button variant="light" size="lg" className="mt-[7cqw] self-start" onClick={onShare}>
-          Make my share card
-        </Button>
+        </Note>
+        <div style={{ marginTop: u(7) }}>
+          <Button size="lg" onClick={onShare}>
+            Make my share card
+          </Button>
+        </div>
       </>
     ),
   });
-
   return slides;
 }
 
-export function Story({
+function Slides({
   stats,
+  records,
   plan,
-  open,
-  onOpenChange,
+  sample,
   onShare,
 }: {
   stats: PeriodStats;
-  /** Monthly plan price, 0 for pay-per-use, null when not picked. */
+  records: DayRecord[];
   plan: number | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  sample: boolean;
   onShare: () => void;
 }) {
-  const slides = buildSlides(stats, plan, onShare);
+  const place = useMemo(() => periodCity(stats, records), [stats, records]);
+  const slides = buildSlides(stats, place, plan, sample, onShare);
   const [index, setIndex] = useState(0);
   const last = slides.length - 1;
+  const at = Math.min(index, last);
   const go = useCallback(
     (d: number) => setIndex((i) => Math.min(last, Math.max(0, i + d))),
     [last],
   );
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useCityCanvas({
+    canvas: canvasRef,
+    stage: stageRef,
+    city: place.city,
+    year: place.year,
+    sign: place.sign,
+    picks: slides[at].picks ?? [],
+  });
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "ArrowRight" || e.key === " ") {
+    // On the last slide, Space presses the button it's on.
+    if (e.key === "ArrowRight" || (e.key === " " && at < last)) {
       e.preventDefault();
       go(1);
     } else if (e.key === "ArrowLeft") {
@@ -338,115 +397,110 @@ export function Story({
       go(-1);
     }
   };
-
-  const slide = slides[Math.min(index, last)];
-  const light = slide.fg === "light";
+  const control =
+    "grid size-11 place-items-center rounded-[4px] hover:bg-white/12 disabled:opacity-30 disabled:hover:bg-transparent";
 
   return (
-    <DialogPrimitive.Root
-      open={open}
-      onOpenChange={(o) => {
-        onOpenChange(o);
-        if (!o) setIndex(0);
-      }}
+    <div
+      onKeyDown={onKey}
+      className="relative isolate w-full overflow-hidden bg-night framed:aspect-9/16 framed:h-[min(92vh,860px)] framed:w-auto framed:rounded-[8px] framed:border framed:border-line"
     >
+      <div className="absolute inset-0 -z-10">
+        <canvas ref={canvasRef} aria-hidden className="size-full" />
+      </div>
+      <div className="[container-type:size] absolute inset-0">
+        <div className="flex h-full flex-col [--u:min(1cqw,max(2.2px,calc((100cqh-80px)*0.0065)))]">
+          <div className="flex gap-1 px-5 pt-5" aria-hidden>
+            {slides.map((_, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "h-1 flex-1 transition-colors duration-300",
+                  i <= at ? "bg-neon" : "bg-white/20",
+                )}
+              />
+            ))}
+          </div>
+          <div className="relative z-20 flex items-center gap-1 px-3 pt-2">
+            <button type="button" onClick={() => go(-1)} disabled={at === 0} className={control}>
+              <ChevronLeft aria-hidden />
+              <span className="sr-only">Previous slide</span>
+            </button>
+            <span className="text-sm text-ink-soft tabular-nums">
+              {at + 1} of {slides.length}
+            </span>
+            <button type="button" onClick={() => go(1)} disabled={at === last} className={control}>
+              <ChevronRight aria-hidden />
+              <span className="sr-only">Next slide</span>
+            </button>
+            {sample && (
+              <span className="ml-2 rounded-[4px] bg-sun px-2 py-0.5 text-xs font-semibold text-night">
+                Sample data
+              </span>
+            )}
+            <DialogPrimitive.Close className={cn(control, "ml-auto")}>
+              <X className="size-5" aria-hidden />
+              <span className="sr-only">Close recap</span>
+            </DialogPrimitive.Close>
+          </div>
+          <div
+            key={at}
+            className="story-in pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col justify-center px-[7cqw] [&_button]:pointer-events-auto"
+            aria-live="polite"
+          >
+            {slides[at].body}
+          </div>
+          <div ref={stageRef} aria-hidden className="h-[34%]" />
+        </div>
+      </div>
+      {/* Tap zones: the left third goes back, the rest goes forward. */}
+      <button
+        type="button"
+        className="absolute inset-y-0 left-0 w-1/3"
+        aria-hidden
+        onClick={() => go(-1)}
+        tabIndex={-1}
+      />
+      <button
+        type="button"
+        className="absolute inset-y-0 right-0 w-2/3"
+        aria-hidden
+        onClick={() => go(1)}
+        tabIndex={-1}
+      />
+    </div>
+  );
+}
+
+/** The recap: a period told one slide at a time, over the city it built. */
+export function Story({
+  stats,
+  records,
+  plan,
+  sample,
+  open,
+  onOpenChange,
+  onShare,
+}: {
+  stats: PeriodStats;
+  records: DayRecord[];
+  /** Monthly plan price, 0 for pay-per-use, null when not picked. */
+  plan: number | null;
+  sample: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onShare: () => void;
+}) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-night/85" />
         <DialogPrimitive.Popup
-          aria-label={`Your ${stats.range.title} recap`}
-          onKeyDown={onKey}
-          className="fixed inset-0 z-50 flex items-stretch justify-center outline-none sm:items-center sm:p-6"
+          aria-label={`${sample ? "Sample" : "Your"} ${stats.range.title} recap`}
+          data-cursor-off
+          className="fixed inset-0 z-50 flex items-stretch justify-center outline-none framed:items-center framed:p-6"
         >
-          <div
-            className={cn(
-              "@container relative flex w-full flex-col overflow-hidden transition-colors duration-300 sm:aspect-[9/16] sm:h-[min(92vh,860px)] sm:w-auto sm:rounded-[32px]",
-              light ? "text-white" : "text-night",
-            )}
-            style={{ background: slide.bg }}
-          >
-            <div className="flex gap-1.5 px-5 pt-5" aria-hidden>
-              {slides.map((_, i) => (
-                <span
-                  key={i}
-                  className={cn("h-1 flex-1 rounded-full", light ? "bg-white/25" : "bg-night/15")}
-                >
-                  <span
-                    className={cn(
-                      "block h-full rounded-full transition-[width] duration-300",
-                      light ? "bg-white" : "bg-night",
-                    )}
-                    style={{ width: i <= index ? "100%" : "0%" }}
-                  />
-                </span>
-              ))}
-            </div>
-            <div className="flex items-center justify-between px-5 pt-3">
-              <span className="text-sm opacity-70">
-                {index + 1} of {slides.length}
-              </span>
-              <DialogPrimitive.Close
-                className={cn(
-                  "grid size-11 place-items-center rounded-full",
-                  light ? "hover:bg-white/15" : "hover:bg-night/10",
-                )}
-              >
-                <X className="size-5" aria-hidden />
-                <span className="sr-only">Close recap</span>
-              </DialogPrimitive.Close>
-            </div>
-
-            <div className="relative flex-1">
-              {/* Tap zones: left half goes back, right half goes forward. */}
-              <button
-                type="button"
-                className="absolute inset-y-0 left-0 z-0 w-1/3 cursor-w-resize"
-                aria-label="Previous"
-                onClick={() => go(-1)}
-                tabIndex={-1}
-              />
-              <button
-                type="button"
-                className="absolute inset-y-0 right-0 z-0 w-2/3 cursor-e-resize"
-                aria-label="Next"
-                onClick={() => go(1)}
-                tabIndex={-1}
-              />
-              <div
-                key={index}
-                className="story-in pointer-events-none relative z-10 flex h-full flex-col justify-center overflow-hidden px-[7cqw] pb-6 [&_button]:pointer-events-auto"
-                aria-live="polite"
-              >
-                {slide.body}
-              </div>
-            </div>
-
-            <div className="flex justify-between px-5 pb-5">
-              <button
-                type="button"
-                onClick={() => go(-1)}
-                disabled={index === 0}
-                className={cn(
-                  "grid size-11 place-items-center rounded-full disabled:opacity-0",
-                  light ? "bg-white/15" : "bg-night/10",
-                )}
-              >
-                <ChevronLeft aria-hidden />
-                <span className="sr-only">Previous slide</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => go(1)}
-                disabled={index === last}
-                className={cn(
-                  "grid size-11 place-items-center rounded-full disabled:opacity-0",
-                  light ? "bg-white/15" : "bg-night/10",
-                )}
-              >
-                <ChevronRight aria-hidden />
-                <span className="sr-only">Next slide</span>
-              </button>
-            </div>
-          </div>
+          <Slides stats={stats} records={records} plan={plan} sample={sample} onShare={onShare} />
         </DialogPrimitive.Popup>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

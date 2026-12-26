@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -10,17 +9,15 @@ import {
   type ReactNode,
 } from "react";
 import { buildCity } from "@/lib/city/city";
-import { drawCity, drawPick, drawWeather, layout, lotAt, RISE, type Scene } from "@/lib/city/draw";
-import { describeLot, lotStory, type LotStory } from "@/lib/city/lot";
-import { canvasFont } from "@/lib/countdown/render";
+import { layout, lotAt } from "@/lib/city/draw";
+import { busiestLot, describeLot, lotStory, type LotStory } from "@/lib/city/lot";
 import { buildShow, type Show } from "@/lib/countdown/show";
 import { dayKey, parseDay, weekdayIndex, WEEKDAYS_SHORT } from "@/lib/dates";
 import { formatInt } from "@/lib/format";
 import { formatUsd } from "@/lib/pricing";
 import type { DayRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { useCityCanvas } from "./use-city-canvas";
 
 /** The numbers of the building being looked at. */
 function Readout({
@@ -111,10 +108,7 @@ export function Skyline({
       0,
       city.lots.findLastIndex((lot) => lot.from <= day),
     );
-    const busiest = city.lots.reduce(
-      (best, lot, i) => (lot.height > city.lots[best].height ? i : best),
-      0,
-    );
+    const busiest = busiestLot(records, show, city);
     return { show, city, last, busiest };
   }, [records, year]);
   if (!data) return null;
@@ -163,99 +157,13 @@ function Scenery({
   const story = useMemo(() => lotStory(records, show, city, shown), [records, show, city, shown]);
   const weekly = show.mode === "months";
 
-  // What the drawing loop reads, so picking a building doesn't restart it.
-  const live = useRef({ picked, lit: 0, amount: 0, repaint: () => {} });
-  useEffect(() => {
-    live.current.picked = picked;
-    live.current.repaint();
-  }, [picked]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const frame = canvas?.parentElement;
-    const stage = stageRef.current;
-    const ctx = canvas?.getContext("2d", { alpha: false });
-    if (!canvas || !frame || !stage || !ctx) return;
-    const now = live.current;
-    const still = reducedMotion();
-    const start = performance.now();
-    const night = document.createElement("canvas");
-    let kept = false;
-    let raf = 0;
-    let scale = 1;
-    let family = "sans-serif";
-
-    const draw = (time: number) => {
-      const scene: Scene = {
-        w: frame.clientWidth,
-        h: frame.clientHeight,
-        stage: stage.offsetHeight,
-        city,
-        year: show.year,
-        t: still ? RISE : (time - start) / 1000,
-        inside: null,
-        family,
-      };
-      if (now.picked !== null) now.lit = now.picked;
-      const goal = now.picked === null ? 0 : 1;
-      now.amount = still ? goal : now.amount + (goal - now.amount) * 0.25;
-      if (Math.abs(goal - now.amount) < 0.01) now.amount = goal;
-
-      // Once it has risen the city stands still, so one drawing of it is kept.
-      const risen = scene.t >= RISE;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (risen && !kept) {
-        night.width = canvas.width;
-        night.height = canvas.height;
-        const store = night.getContext("2d", { alpha: false });
-        store?.scale(scale, scale);
-        if (store) drawCity(store, scene);
-        kept = true;
-      }
-      if (risen) ctx.drawImage(night, 0, 0);
-      ctx.scale(scale, scale);
-      if (!risen) drawCity(ctx, scene);
-      drawPick(ctx, scene, now.lit, now.amount);
-      drawWeather(ctx, scene);
-    };
-    const loop = (time: number) => {
-      raf = requestAnimationFrame(loop);
-      draw(time);
-    };
-    const again = () => {
-      kept = false;
-      draw(performance.now());
-    };
-    // Without motion there is no loop, so a new pick has to draw itself.
-    now.repaint = still ? () => draw(performance.now()) : () => {};
-    const resize = new ResizeObserver(() => {
-      const { clientWidth: w, clientHeight: h } = frame;
-      if (!w || !h) return;
-      scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4e6 / (w * h)));
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
-      again();
-    });
-    const view = new IntersectionObserver(([e]) => {
-      cancelAnimationFrame(raf);
-      if (e.isIntersecting && !still) raf = requestAnimationFrame(loop);
-    });
-    let mounted = true;
-    canvasFont().then((loaded) => {
-      if (!mounted) return;
-      family = loaded;
-      again();
-    });
-    resize.observe(frame);
-    view.observe(frame);
-    return () => {
-      mounted = false;
-      now.repaint = () => {};
-      cancelAnimationFrame(raf);
-      resize.disconnect();
-      view.disconnect();
-    };
-  }, [city, show.year]);
+  useCityCanvas({
+    canvas: canvasRef,
+    stage: stageRef,
+    city,
+    year: show.year,
+    picks: picked === null ? [] : [picked],
+  });
 
   const at = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();

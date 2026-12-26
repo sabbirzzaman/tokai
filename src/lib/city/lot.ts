@@ -46,6 +46,18 @@ export function lotStory(records: DayRecord[], show: Show, city: City, i: number
   };
 }
 
+/** The building with the most prompts. Heights are rounded, so they can't tell. */
+export function busiestLot(records: DayRecord[], show: Show, city: City): number {
+  const start = parseDay(show.start).getTime();
+  const prompts = city.lots.map(() => 0);
+  for (const r of records) {
+    const day = Math.round((parseDay(r.d).getTime() - start) / 86_400_000);
+    const i = city.lots.findIndex((lot) => day >= lot.from && day < lot.to);
+    if (i >= 0) prompts[i] += r.prompts;
+  }
+  return prompts.indexOf(Math.max(...prompts));
+}
+
 /** The same thing in a sentence, for screen readers. */
 export function describeLot(s: LotStory): string {
   if (!s.prompts) return `${s.title}: no prompts`;

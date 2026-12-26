@@ -4,7 +4,7 @@ import { buildShow, decodeShow, encodeShow } from "../countdown/show";
 import type { DayRecord } from "../types";
 import { buildCity, cityYear } from "./city";
 import { APPROACH, layout, lotAt, walked, WALK } from "./draw";
-import { lotStory } from "./lot";
+import { busiestLot, lotStory } from "./lot";
 
 const rec = (d: string, prompts: number): DayRecord => ({
   tool: "claude-code",
@@ -92,6 +92,13 @@ describe("looking into a building", () => {
     assert.deepEqual([last.title, last.prompts, last.active], ["Dec 24 to 31", 80, 2]);
     assert.equal(last.dollars, null);
     assert.equal(stories[4].title, "Jan 29 to Feb 4");
+  });
+
+  it("names the busiest one by its prompts, even when others look as tall", () => {
+    const days = [rec("2026-12-10", 57), rec("2026-12-20", 64), rec("2026-12-21", 60)];
+    const show = buildShow(days, 2026, today)!;
+    const city = buildCity(show);
+    assert.equal(lotStory(days, show, city, busiestLot(days, show, city)).prompts, 64);
   });
 
   it("finds the building under the pointer, on either side of the gate", () => {
