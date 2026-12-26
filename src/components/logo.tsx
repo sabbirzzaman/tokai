@@ -20,11 +20,11 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
     <Link
       href={href}
       className={cn("inline-flex items-center gap-2 rounded-full text-ink", className)}
-      aria-label="Tally home"
+      aria-label="TokAi home"
     >
       <LogoMark />
       <span className="text-[22px] leading-none font-extrabold tracking-[-0.04em] squeeze">
-        tally
+        TokAi
       </span>
     </Link>
   );

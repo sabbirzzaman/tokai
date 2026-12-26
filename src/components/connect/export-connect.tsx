@@ -132,12 +132,12 @@ export function ExportConnect({
         ) : state.kind === "ready" ? (
           <div className="rounded-[24px] border border-line bg-sheet p-6">
             <p className="mb-5 flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
-              <Check className="size-4" aria-hidden /> Read on this device. Here&apos;s what Tally
+              <Check className="size-4" aria-hidden /> Read on this device. Here&apos;s what TokAi
               found:
             </p>
             <Summary value={state.value} />
             <p className="mt-4 text-sm leading-relaxed text-ink-soft">
-              Tally keeps daily counts and chat titles in this browser. Your messages were only
+              TokAi keeps daily counts and chat titles in this browser. Your messages were only
               measured, never saved.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">

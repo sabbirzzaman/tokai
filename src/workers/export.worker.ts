@@ -49,7 +49,7 @@ ctx.onmessage = async (e) => {
     }
 
     const records = aggregateChat(reader.read(json), { tool, timeZone });
-    if (!records.length) return fail("Tally didn't find any conversations in this export.");
+    if (!records.length) return fail("TokAi didn't find any conversations in this export.");
     ctx.postMessage({ type: "done", records });
   } catch (err) {
     fail(err instanceof Error ? err.message : "Something went wrong reading the file.");

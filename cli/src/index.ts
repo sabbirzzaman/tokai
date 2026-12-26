@@ -8,20 +8,20 @@ import { formatUsd, totalTokens, usageCost } from "../../src/lib/pricing";
 import { createClaudeCodeAggregator } from "./claude-code";
 
 /**
- * `npx tally`: reads coding-agent logs on this machine, adds them up into
- * daily totals and opens Tally with them. Nothing is uploaded: the totals
+ * `npx tokai-cli`: reads coding-agent logs on this machine, adds them up into
+ * daily totals and opens TokAi with them. Nothing is uploaded: the totals
  * travel in the URL fragment (after #), which browsers never send to a server.
  */
 
 const VERSION = "0.1.0";
 // TODO: switch to the production domain once it's picked (CLAUDE.md, open question 3).
-const DEFAULT_SITE = process.env.TALLY_URL ?? "http://localhost:3000";
+const DEFAULT_SITE = process.env.TOKAI_URL ?? "http://localhost:3000";
 // Windows' `start` can't pass longer URLs; past this we save a file instead.
 const MAX_URL = process.platform === "win32" ? 8000 : 1_500_000;
 
-const HELP = `tally ${VERSION}: count how you use your coding agents. Numbers only.
+const HELP = `tokai ${VERSION}: count how you use your coding agents. Numbers only.
 
-Usage: npx tally [options]
+Usage: npx tokai-cli [options]
 
 Reads Claude Code's local logs, adds them up per day and opens your stats.
 Message text, code and file contents are never read into the output.
@@ -30,7 +30,7 @@ Options:
   --out <file>   Save the totals as JSON instead of opening the browser
   --json         Print the totals as JSON to stdout
   --no-open      Print the link instead of opening it
-  --site <url>   Tally site to open (default ${DEFAULT_SITE})
+  --site <url>   TokAi site to open (default ${DEFAULT_SITE})
   --tz <zone>    Time zone for days and hours (default: this computer's)
   -h, --help     Show this help
 `;
@@ -79,7 +79,7 @@ function parseArgs(argv: string[]): Options {
 }
 
 function fail(message: string): never {
-  process.stderr.write(`tally: ${message}\n`);
+  process.stderr.write(`tokai: ${message}\n`);
   process.exit(1);
 }
 
@@ -173,7 +173,7 @@ async function main() {
   if (!days.length) fail("Found Claude Code's folder, but no activity in it yet.");
 
   const payload: PayloadV2 = {
-    tally: 2,
+    tokai: 2,
     tool: "claude-code",
     tz: o.tz,
     via: `cli ${VERSION}`,
@@ -220,7 +220,7 @@ async function main() {
   const packed = gzipSync(Buffer.from(json)).toString("base64url");
   const url = `${o.site}/import#${IMPORT_HASH_KEY}=${packed}`;
   if (url.length > MAX_URL) {
-    const file = path.resolve("tally-claude-code.json");
+    const file = path.resolve("tokai-claude-code.json");
     fs.writeFileSync(file, json + "\n");
     log(`  Too much history for a link, so it's saved to ${file}.`);
     log(`  Drop that file on ${o.site}/connect?tool=claude-code`);

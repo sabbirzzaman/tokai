@@ -45,7 +45,7 @@ const STEPS = [
   },
   {
     title: "Bring your history",
-    body: "Run npx tally for your coding agent, or drop in a chat export. It's read on your device.",
+    body: "Run npx tokai-cli for your coding agent, or drop in a chat export. It's read on your device.",
   },
   {
     title: "See what it's worth",
@@ -56,7 +56,7 @@ const STEPS = [
 const FAQ = [
   {
     q: "How is the dollar number worked out?",
-    a: "Coding agents log exact token counts per model. Tally prices them at the public API list prices, cache reads and writes included, and compares that with the plan you say you pay for. It's what the same usage would cost on pay-as-you-go, not a bill.",
+    a: "Coding agents log exact token counts per model. TokAi prices them at the public API list prices, cache reads and writes included, and compares that with the plan you say you pay for. It's what the same usage would cost on pay-as-you-go, not a bill.",
   },
   {
     q: "Why can't I just sign in with my AI account?",
@@ -64,7 +64,7 @@ const FAQ = [
   },
   {
     q: "Why are chat app tokens marked as estimates?",
-    a: "Chat exports have your messages and timestamps but no token counts, so Tally estimates them at about four characters per token. Coding agents log exact usage, so those numbers are exact. Every stat says which kind it is.",
+    a: "Chat exports have your messages and timestamps but no token counts, so TokAi estimates them at about four characters per token. Coding agents log exact usage, so those numbers are exact. Every stat says which kind it is.",
   },
   {
     q: "Will importing the same file twice double my numbers?",
@@ -262,7 +262,7 @@ export default function Home() {
             </div>
             <div className="grid gap-4 self-center sm:grid-cols-2">
               <div className="rounded-[24px] bg-white/8 p-6">
-                <h3 className="font-semibold">Tally counts</h3>
+                <h3 className="font-semibold">TokAi counts</h3>
                 <ul className="mt-4 space-y-3 text-white/80">
                   {[
                     "Days and hours you were active",
@@ -279,7 +279,7 @@ export default function Home() {
                 </ul>
               </div>
               <div className="rounded-[24px] bg-white/8 p-6">
-                <h3 className="font-semibold">Tally never keeps</h3>
+                <h3 className="font-semibold">TokAi never keeps</h3>
                 <ul className="mt-4 space-y-3 text-white/80">
                   {[
                     "What you wrote",

@@ -8,7 +8,7 @@ const prompt = (ts: string, content: unknown, extra: Record<string, unknown> = {
   type: "user",
   timestamp: ts,
   sessionId: "s1",
-  cwd: "/home/someone/code/tally-web",
+  cwd: "/home/someone/code/tokai-web",
   message: { role: "user", content },
   ...extra,
 });
@@ -100,7 +100,7 @@ describe("aggregateClaudeCode", () => {
       cw1: 2000,
       cr: 50_000,
     });
-    assert.deepEqual(d.projects, { "tally-web": 1 });
+    assert.deepEqual(d.projects, { "tokai-web": 1 });
     assert.equal(d.h[10], 1);
   });
 

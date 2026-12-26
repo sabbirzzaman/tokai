@@ -50,7 +50,7 @@ export function DataDialog({
           Your data
         </DialogTitle>
         <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-          Tally keeps one row of totals per AI per day, plus the plan price you picked, in this
+          TokAi keeps one row of totals per AI per day, plus the plan price you picked, in this
           browser only. No messages, code or files.
           {bytes > 2 ? ` That's ${formatInt(Math.ceil(bytes / 1024))} KB right now.` : ""}
         </DialogDescription>

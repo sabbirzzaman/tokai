@@ -15,8 +15,8 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Tally: is your AI plan worth it?",
-    template: "%s – Tally",
+    default: "TokAi: is your AI plan worth it?",
+    template: "%s – TokAi",
   },
   description:
     "See what your coding agent would cost at API prices next to what you pay, plus weekly, monthly and yearly stats across ChatGPT, Claude and your coding tools. Nothing leaves your device.",

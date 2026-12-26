@@ -82,7 +82,7 @@ export function ShareSheet({
     () => `/api/card?${cardQuery(cardData(stats, { tokens, sample, value, plan }), theme, format)}`,
     [stats, tokens, sample, value, plan, theme, format],
   );
-  const filename = `tally-${stats.range.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+  const filename = `tokai-${stats.range.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
 
   async function getFile() {

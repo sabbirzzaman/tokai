@@ -3,7 +3,7 @@ import type { ToolId } from "../tools";
 import type { DayRecord } from "../types";
 
 /**
- * One chat message, reduced to what Tally counts. Readers produce these from
+ * One chat message, reduced to what TokAi counts. Readers produce these from
  * an export; message text is measured and dropped, never kept.
  */
 export type ChatMessage = {

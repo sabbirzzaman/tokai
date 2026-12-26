@@ -175,7 +175,7 @@ export async function GET(request: NextRequest) {
               strokeLinecap="round"
             />
           </svg>
-          <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1.5 }}>tally</span>
+          <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1.5 }}>TokAi</span>
         </div>
         <span style={{ fontSize: 34, color: c.soft }}>{data.title}</span>
       </div>
@@ -322,10 +322,10 @@ export async function GET(request: NextRequest) {
           }}
         >
           <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1.2, color: c.accent }}>
-            {data.archetype ?? "Counted with Tally"}
+            {data.archetype ?? "Counted with TokAi"}
           </span>
           <span style={{ fontSize: 28, color: c.soft }}>
-            {data.sample ? "Sample data" : "tally"}
+            {data.sample ? "Sample data" : "TokAi"}
           </span>
         </div>
       </div>

@@ -12,11 +12,12 @@ import { recordKey, type DayRecord } from "./types";
  * TODO: move to IndexedDB (Dexie) before exports with years of history land.
  */
 
+// Keys keep the project's first name, Tally, so stats saved before the rename still load.
 const DAYS_KEY = "tally.v1.days";
 const SAMPLE_KEY = "tally.v1.sample";
 /** What the person pays per month for their coding-agent plan, in dollars. */
 const PLAN_KEY = "tally.v1.plan";
-const CHANGE_EVENT = "tally:change";
+const CHANGE_EVENT = "tokai:change";
 
 export type Snapshot = {
   /** What the dashboard shows: the sample while sample mode is on. */
@@ -62,7 +63,7 @@ function subscribe(onChange: () => void) {
 
 const notify = () => window.dispatchEvent(new Event(CHANGE_EVENT));
 
-export function useTally(): Snapshot {
+export function useTokAi(): Snapshot {
   return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
 }
 

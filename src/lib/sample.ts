@@ -58,7 +58,7 @@ const PROFILES: Profile[] = [
       ["claude-sonnet-5-5", 0.33],
       ["claude-haiku-5-5", 0.05],
     ],
-    projects: ["tally-web", "portfolio-v3", "rust-raytracer", "dotfiles", "hackathon-bot"],
+    projects: ["tokai-web", "portfolio-v3", "rust-raytracer", "dotfiles", "hackathon-bot"],
     hourWeights: curve([
       [15, 2, 0.7],
       [23, 1.8, 1],

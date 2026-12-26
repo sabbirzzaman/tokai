@@ -33,7 +33,7 @@ async function gunzip(bytes: Uint8Array): Promise<string> {
 }
 
 /**
- * Reads the totals `npx tally` packed into the URL fragment. The fragment is
+ * Reads the totals `npx tokai-cli` packed into the URL fragment. The fragment is
  * never sent to a server; we read it here, then wipe it from the address bar
  * and history.
  */
@@ -51,7 +51,7 @@ async function readFragment(): Promise<State> {
     return {
       kind: "error",
       message:
-        "This link got cut off on the way, so Tally couldn't read it. Run npx tally --out tally.json and drop the file instead.",
+        "This link got cut off on the way, so TokAi couldn't read it. Run npx tokai-cli --out tokai.json and drop the file instead.",
     };
   }
 }
@@ -72,7 +72,7 @@ export function LinkImport() {
     let live = true;
     const read = () => readOnce().then((s) => live && setState(s));
     read();
-    // A second `npx tally` link opened in a tab already on this page only
+    // A second `npx tokai-cli` link opened in a tab already on this page only
     // changes the fragment, which doesn't reload the page.
     const onHash = () => {
       if (!window.location.hash) return;
@@ -106,7 +106,7 @@ export function LinkImport() {
           className="mt-4 text-lg leading-relaxed text-ink-soft"
         >
           {state.kind === "empty"
-            ? "This page opens when you run npx tally in a terminal. It reads your coding agent's logs and sends the totals here."
+            ? "This page opens when you run npx tokai-cli in a terminal. It reads your coding agent's logs and sends the totals here."
             : state.message}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

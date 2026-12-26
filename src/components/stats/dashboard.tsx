@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDay, type Period } from "@/lib/dates";
 import { formatCompact, formatInt, formatPct } from "@/lib/format";
 import { computeStats, headline, type PeriodStats } from "@/lib/stats";
-import { SAMPLE_PLAN, setSample, usePlan, useTally } from "@/lib/store";
+import { SAMPLE_PLAN, setSample, usePlan, useTokAi } from "@/lib/store";
 import { TOOLS } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import {
@@ -130,7 +130,7 @@ function Persona({ stats, onPlay }: { stats: PeriodStats; onPlay: () => void }) 
         </>
       ) : (
         <p className="mt-3 leading-snug text-white/80">
-          Send at least 20 prompts in this period and Tally will work out your style.
+          Send at least 20 prompts in this period and TokAi will work out your style.
         </p>
       )}
       <dl className="mt-8 mb-8 grid grid-cols-2 gap-4 border-t border-white/15 pt-6">
@@ -279,7 +279,7 @@ function EmptyState() {
 
 export function Dashboard() {
   use(browser("Stats are computed from data kept in this browser's localStorage."));
-  const snap = useTally();
+  const snap = useTokAi();
   const savedPlan = usePlan();
   const plan = savedPlan ?? (snap.sample ? SAMPLE_PLAN : null);
   const [period, setPeriod] = useState<Period>("month");

@@ -2,7 +2,7 @@ import type { ModelUsage } from "./pricing";
 import type { ToolId } from "./tools";
 
 /**
- * One tool's activity on one local calendar day. This is the only shape Tally
+ * One tool's activity on one local calendar day. This is the only shape TokAi
  * stores: aggregate numbers, never message content. Dedupe key: tool + day.
  */
 export type DayRecord = {

@@ -1,5 +1,5 @@
 {
-  "name": "ai-checker",
+  "name": "tokai",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -13,7 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test \"cli/src/**/*.test.ts\" \"src/**/*.test.ts\"",
     "cli": "tsx cli/src/index.ts",
-    "build:cli": "esbuild cli/src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=cli/dist/tally.mjs --banner:js=\"#!/usr/bin/env node\""
+    "build:cli": "esbuild cli/src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=cli/dist/tokai.mjs --banner:js=\"#!/usr/bin/env node\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

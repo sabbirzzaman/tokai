@@ -1,6 +1,6 @@
 import type { ToolId } from "./tools";
 
-export const AGENT_OUTPUT_FILE = "~/tally-claude-code.json";
+export const AGENT_OUTPUT_FILE = "~/tokai-claude-code.json";
 
 /**
  * The prompt people paste into their coding agent. The agent reads its own
@@ -15,7 +15,7 @@ export const AGENT_OUTPUT_FILE = "~/tally-claude-code.json";
  * timestamp, sessionId and cwd. Streamed replies repeat lines.
  */
 export const AGENT_PROMPTS: Partial<Record<ToolId, string>> = {
-  "claude-code": `Count my Claude Code usage for Tally. Numbers only.
+  "claude-code": `Count my Claude Code usage for TokAi. Numbers only.
 
 Write and run a small script (don't read the files by hand) that goes through every .jsonl file under ~/.claude/projects/, including subfolders. Each line is one JSON event. Split files on "\\n" only.
 
@@ -31,16 +31,16 @@ Count per local calendar day (use my computer's time zone on each line's "timest
 Privacy rules: never print, quote or summarize message text, code, file contents or full file paths. Only folder names and model names may appear.
 
 Save the result to ${AGENT_OUTPUT_FILE} in exactly this shape, one entry per day that has any activity:
-{"tally":2,"tool":"claude-code","tz":"<my IANA time zone>","days":[{"d":"YYYY-MM-DD","prompts":0,"sessions":0,"in":0,"out":0,"cw":0,"cr":0,"models":{"model-name":{"n":0,"in":0,"out":0,"cw5":0,"cw1":0,"cr":0}},"projects":{"folder-name":0},"h":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}]}
+{"tokai":2,"tool":"claude-code","tz":"<my IANA time zone>","days":[{"d":"YYYY-MM-DD","prompts":0,"sessions":0,"in":0,"out":0,"cw":0,"cr":0,"models":{"model-name":{"n":0,"in":0,"out":0,"cw5":0,"cw1":0,"cr":0}},"projects":{"folder-name":0},"h":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}]}
 
 Then reply with only the file path and the number of days it contains.`,
 };
 
 /**
- * Tools the `tally` CLI can read. For these, the connect page leads with the
+ * Tools the `tokai` CLI can read. For these, the connect page leads with the
  * command and keeps the prompt as a fallback.
  */
 export const CLI_TOOLS: readonly ToolId[] = ["claude-code"];
 
-// TODO: the npm package name follows the product name (CLAUDE.md, open question 3).
-export const CLI_COMMAND = "npx tally";
+// Not on npm yet. `tokai` is taken there, so the package is `tokai-cli`.
+export const CLI_COMMAND = "npx tokai-cli";

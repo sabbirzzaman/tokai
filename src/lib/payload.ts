@@ -1,8 +1,8 @@
 import type { ModelUsage } from "./pricing";
 
 /**
- * The aggregate format coding agents hand to Tally: daily numbers only.
- * Written by the `tally` CLI (and by the copy-paste prompt as a fallback),
+ * The aggregate format coding agents hand to TokAi: daily numbers only.
+ * Written by the `tokai` CLI (and by the copy-paste prompt as a fallback),
  * validated strictly by agent-import.ts. Dependency-free so the CLI can use it.
  *
  * v1: tokens as in / out / cache totals.
@@ -30,7 +30,7 @@ export type DayV2 = {
 };
 
 export type PayloadV2 = {
-  tally: 2;
+  tokai: 2;
   tool: "claude-code" | "codex" | "gemini-cli" | "cursor" | "copilot";
   /** IANA time zone the days were counted in. */
   tz?: string;

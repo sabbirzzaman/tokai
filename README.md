@@ -1,18 +1,18 @@
-# Tally
+# TokAi
 
-**Is your AI plan worth it?** Tally reads the logs your coding agent already keeps on your computer and shows what that usage would cost at API prices, next to what you pay.
+**Is your AI plan worth it?** TokAi reads the logs your coding agent already keeps on your computer and shows what that usage would cost at API prices, next to what you pay.
 
 You also get active days, streaks, peak hours, top projects, a recap to tap through and a card to share.
 
-> Tally is in development. There's no hosted site or npm package yet, so for now you run it from source. "Tally" is a working name: the `tally` package on npm is a different project.
+> TokAi is in development, so for now you run it from source. The [online preview](https://ai-checker-lime.vercel.app) is an older version that can't read the CLI's data yet. The plan is to publish the CLI as `tokai-cli`; the `tokai` package on npm is a different project.
 
 ## Try it
 
 You need Node.js 20.9 or newer.
 
 ```bash
-git clone https://github.com/sabbirzzaman/ai-checker.git
-cd ai-checker
+git clone https://github.com/sabbirzzaman/tokai.git
+cd tokai
 npm install
 npm run dev
 ```
@@ -63,7 +63,7 @@ To check this yourself, start with [`cli/src/claude-code.ts`](cli/src/claude-cod
 npm test           # unit tests
 npm run typecheck
 npm run lint
-npm run build:cli  # bundles the CLI to cli/dist/tally.mjs
+npm run build:cli  # bundles the CLI to cli/dist/tokai.mjs
 ```
 
 The site is Next.js, TypeScript and Tailwind. The CLI lives in `cli/` and shares its pricing and data format with the site through `src/lib`.
@@ -74,4 +74,4 @@ Contributions are welcome, especially readers for other AI tools. Please check t
 
 [MIT](LICENSE). The bundled Bricolage Grotesque font has its own license, the [SIL Open Font License](assets/fonts/OFL-LICENSE.txt).
 
-Tally is an independent project, not affiliated with Anthropic, OpenAI or any other AI company.
+TokAi is an independent project, not affiliated with Anthropic, OpenAI or any other AI company.

@@ -64,10 +64,10 @@ const dayV2 = z
   })
   .strict();
 
-const payload = z.discriminatedUnion("tally", [
+const payload = z.discriminatedUnion("tokai", [
   z
     .object({
-      tally: z.literal(1),
+      tokai: z.literal(1),
       tool: tools,
       tz: z.string().max(64).optional(),
       days: z.array(dayV1).min(1, "The block has no days in it").max(5000),
@@ -75,7 +75,7 @@ const payload = z.discriminatedUnion("tally", [
     .strict(),
   z
     .object({
-      tally: z.literal(2),
+      tokai: z.literal(2),
       tool: tools,
       tz: z.string().max(64).optional(),
       via: z.string().max(32).optional(),
@@ -111,7 +111,7 @@ export function parseAgentPaste(text: string, expectedTool?: ToolId): ImportResu
   if (start === -1 || end <= start) {
     return {
       ok: false,
-      error: 'That doesn\'t contain a JSON block. It should start with {"tally":1.',
+      error: 'That doesn\'t contain a JSON block. It should start with {"tokai":1.',
     };
   }
 
@@ -137,7 +137,7 @@ export function parseAgentJson(json: unknown, expectedTool?: ToolId): ImportResu
     if (issue.code === "unrecognized_keys") {
       return {
         ok: false,
-        error: `Tally only accepts numbers, so it rejected extra fields: ${issue.keys.join(", ")}${where}.`,
+        error: `TokAi only accepts numbers, so it rejected extra fields: ${issue.keys.join(", ")}${where}.`,
       };
     }
     return { ok: false, error: `${issue.message}${where}.` };
@@ -154,7 +154,7 @@ export function parseAgentJson(json: unknown, expectedTool?: ToolId): ImportResu
   const exact = TOOLS[tool].accuracy === "exact";
   const merged = new Map<string, DayRecord>();
   // The same day twice in one block: the later one wins, never a sum.
-  if (parsed.data.tally === 1) {
+  if (parsed.data.tokai === 1) {
     for (const x of parsed.data.days) {
       merged.set(x.d, {
         tool,

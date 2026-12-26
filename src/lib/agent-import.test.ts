@@ -12,13 +12,13 @@ const dayV2 = {
   cw: 0,
   cr: 0,
   models: { "claude-opus-5-5": { n: 4, in: 0, out: 1_000_000, cw5: 0, cw1: 0, cr: 0 } },
-  projects: { "tally-web": 3 },
+  projects: { "tokai-web": 3 },
   h: Array(24).fill(0),
 };
 
 describe("parseAgentJson", () => {
   it("accepts v2 and keeps per-model usage", () => {
-    const r = parseAgentJson({ tally: 2, tool: "claude-code", via: "cli 0.1.0", days: [dayV2] });
+    const r = parseAgentJson({ tokai: 2, tool: "claude-code", via: "cli 0.1.0", days: [dayV2] });
     assert.ok(r.ok);
     const [rec] = r.value.records;
     assert.deepEqual(rec.models, { "claude-opus-5-5": 4 });
@@ -28,7 +28,7 @@ describe("parseAgentJson", () => {
 
   it("still accepts v1 blocks, without a price", () => {
     const r = parseAgentPaste(
-      '```json\n{"tally":1,"tool":"claude-code","days":[{"d":"2026-11-01","prompts":1,"sessions":1,"in":1,"out":1,"cache":1}]}\n```',
+      '```json\n{"tokai":1,"tool":"claude-code","days":[{"d":"2026-11-01","prompts":1,"sessions":1,"in":1,"out":1,"cache":1}]}\n```',
     );
     assert.ok(r.ok);
     assert.equal(r.value.records[0].usage, undefined);
@@ -37,21 +37,21 @@ describe("parseAgentJson", () => {
 
   it("rejects anything that could carry content", () => {
     const extraField = parseAgentJson({
-      tally: 2,
+      tokai: 2,
       tool: "claude-code",
       days: [{ ...dayV2, note: "hello" }],
     });
     assert.equal(extraField.ok, false);
 
     const sentenceAsProject = parseAgentJson({
-      tally: 2,
+      tokai: 2,
       tool: "claude-code",
       days: [{ ...dayV2, projects: { 'rm -rf /; echo "secret"\nline two': 1 } }],
     });
     assert.equal(sentenceAsProject.ok, false);
 
     const extraModelField = parseAgentJson({
-      tally: 2,
+      tokai: 2,
       tool: "claude-code",
       days: [
         { ...dayV2, models: { m: { n: 1, in: 0, out: 0, cw5: 0, cw1: 0, cr: 0, text: "hi" } } },
@@ -62,7 +62,7 @@ describe("parseAgentJson", () => {
 
   it("keeps the later copy when a day repeats", () => {
     const r = parseAgentJson({
-      tally: 2,
+      tokai: 2,
       tool: "claude-code",
       days: [dayV2, { ...dayV2, prompts: 9 }],
     });
@@ -74,7 +74,7 @@ describe("parseAgentJson", () => {
 
 describe("planVerdict", () => {
   it("compares API value with the plan over the period", () => {
-    const r = parseAgentJson({ tally: 2, tool: "claude-code", days: [dayV2] });
+    const r = parseAgentJson({ tokai: 2, tool: "claude-code", days: [dayV2] });
     assert.ok(r.ok);
     const month = periodValue(r.value.records, "month");
     assert.deepEqual(planVerdict(month, 10), { planCost: 10, multiple: 2, better: "plan" });

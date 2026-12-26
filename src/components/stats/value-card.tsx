@@ -156,7 +156,7 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
           estimate, not a bill.
           {v.unpriced.length > 0 && ` Not priced: ${v.unpriced.join(", ")}.`}
           {v.daysWithoutUsage > 0 &&
-            ` ${formatInt(v.daysWithoutUsage)} ${v.daysWithoutUsage === 1 ? "day was" : "days were"} imported with the old prompt and aren't priced. Run npx tally to fill them in.`}
+            ` ${formatInt(v.daysWithoutUsage)} ${v.daysWithoutUsage === 1 ? "day was" : "days were"} imported with the old prompt and aren't priced. Run npx tokai-cli to fill them in.`}
         </p>
       </div>
       <div className="self-center rounded-[24px] bg-ink/25 p-5 sm:p-6">
