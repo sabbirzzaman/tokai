@@ -1,0 +1,1 @@
+A neon city at night behind a gate marked 2026. Above it: "Is your AI plan worth it?" and the command npx tokai-cli.
