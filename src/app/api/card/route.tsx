@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
+import { LogoArt } from "@/components/logo";
 import { CARD_FORMATS, cardData, parseCardQuery, type CardTheme } from "@/lib/card";
 import { formatHour } from "@/lib/dates";
 import { formatCompact, formatInt } from "@/lib/format";
@@ -151,32 +152,7 @@ export async function GET(request: NextRequest) {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <svg width="46" height="40" viewBox="0 0 30 26">
-            {[5, 11.5, 18, 24.5].map((x) => (
-              <line
-                key={x}
-                x1={x}
-                y1={3}
-                x2={x}
-                y2={23}
-                stroke={c.fg}
-                strokeWidth={3.4}
-                strokeLinecap="round"
-              />
-            ))}
-            <line
-              x1={1.5}
-              y1={18}
-              x2={28.5}
-              y2={7}
-              stroke={c.slash}
-              strokeWidth={3.4}
-              strokeLinecap="round"
-            />
-          </svg>
-          <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -1.5 }}>TokAi</span>
-        </div>
+        <LogoArt height={56} colors={{ roof: c.fg, beam: c.fg, posts: c.fg, text: c.fg }} />
         <span style={{ fontSize: 34, color: c.soft }}>{data.title}</span>
       </div>
 
