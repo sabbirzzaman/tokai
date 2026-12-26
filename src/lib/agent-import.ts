@@ -61,6 +61,7 @@ const dayV2 = z
       .default({}),
     projects: counts.default({}),
     h: hours.optional(),
+    partial: z.boolean().optional(),
   })
   .strict();
 
@@ -181,7 +182,9 @@ export function parseAgentJson(json: unknown, expectedTool?: ToolId): ImportResu
         models: Object.fromEntries(Object.entries(usage).map(([m, u]) => [m, u.n])),
         projects: x.projects,
         hours: x.h,
-        usage,
+        // A day known only from prompt history has no tokens to price.
+        usage: Object.keys(usage).length ? usage : undefined,
+        ...(x.partial ? { partial: true } : {}),
       });
     }
   }

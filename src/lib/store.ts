@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { sampleRecords } from "./sample";
 import type { ToolId } from "./tools";
+import { mergeDay } from "./merge";
 import { recordKey, type DayRecord } from "./types";
 
 /**
@@ -73,8 +74,8 @@ function writeOwn(records: DayRecord[]) {
 }
 
 /**
- * Adds a tool's days. A day that already exists for that tool is replaced,
- * never added to, so re-importing the same history can't double-count.
+ * Adds a tool's days. A day that already exists for that tool is merged by
+ * mergeDay, never added to, so re-importing the same history can't double-count.
  */
 export function importDays(days: DayRecord[]): { added: number; replaced: number } {
   const own = getSnapshot().own;
@@ -83,9 +84,10 @@ export function importDays(days: DayRecord[]): { added: number; replaced: number
   let replaced = 0;
   for (const day of days) {
     const key = recordKey(day);
-    if (byKey.has(key)) replaced++;
+    const old = byKey.get(key);
+    if (old) replaced++;
     else added++;
-    byKey.set(key, day);
+    byKey.set(key, old ? mergeDay(old, day) : day);
   }
   localStorage.removeItem(SAMPLE_KEY);
   writeOwn([...byKey.values()]);

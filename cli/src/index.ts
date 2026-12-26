@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib";
 import { IMPORT_HASH_KEY, type PayloadV2 } from "../../src/lib/payload";
 import { formatUsd, totalTokens, usageCost } from "../../src/lib/pricing";
 import { createClaudeCodeAggregator } from "./claude-code";
+import { createHistoryAggregator, mergeHistory } from "./history";
 
 /**
  * `npx tokai-cli`: reads coding-agent logs on this machine, adds them up into
@@ -13,7 +14,7 @@ import { createClaudeCodeAggregator } from "./claude-code";
  * travel in the URL fragment (after #), which browsers never send to a server.
  */
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 // Point it at a local site with --site or TOKAI_URL.
 const DEFAULT_SITE = process.env.TOKAI_URL ?? "https://usetokai.vercel.app";
 // Windows' `start` can't pass longer URLs; past this we save a file instead.
@@ -23,8 +24,9 @@ const HELP = `tokai ${VERSION}: count how you use your coding agents. Numbers on
 
 Usage: npx tokai-cli [options]
 
-Reads Claude Code's local logs, adds them up per day and opens your stats.
-Message text, code and file contents are never read into the output.
+Reads Claude Code's local logs and prompt history, adds them up per day and
+opens your stats.
+Message text, code and file contents never go into the output.
 
 Options:
   --out <file>   Save the totals as JSON instead of opening the browser
@@ -84,14 +86,14 @@ function fail(message: string): never {
 }
 
 /** Claude Code keeps logs in ~/.claude, or wherever CLAUDE_CONFIG_DIR points. */
-function claudeProjectDirs(): string[] {
+function claudeRoots(): string[] {
   const roots = new Set<string>();
   for (const dir of (process.env.CLAUDE_CONFIG_DIR ?? "").split(",")) {
     if (dir.trim()) roots.add(path.resolve(dir.trim()));
   }
   roots.add(path.join(os.homedir(), ".claude"));
   roots.add(path.join(os.homedir(), ".config", "claude"));
-  return [...roots].map((r) => path.join(r, "projects")).filter((p) => fs.existsSync(p));
+  return [...roots].filter((r) => fs.existsSync(r));
 }
 
 function listJsonl(dir: string, out: string[] = []): string[] {
@@ -119,11 +121,15 @@ async function* lines(file: string): AsyncGenerator<string> {
 }
 
 async function readClaudeCode(tz: string) {
-  const dirs = claudeProjectDirs();
-  const files = dirs.flatMap((d) => listJsonl(d));
+  const roots = claudeRoots();
+  const under = (name: string) =>
+    roots.map((r) => path.join(r, name)).filter((p) => fs.existsSync(p));
+  const files = under("projects").flatMap((d) => listJsonl(d));
+  const histories = under("history.jsonl");
   const agg = createClaudeCodeAggregator({ timeZone: tz });
+  const past = createHistoryAggregator({ timeZone: tz });
   let skipped = 0;
-  for (const file of files) {
+  const read = async (file: string, add: (event: unknown) => void) => {
     for await (const line of lines(file)) {
       if (!line.trim()) continue;
       let event: unknown;
@@ -133,10 +139,16 @@ async function readClaudeCode(tz: string) {
         skipped++;
         continue;
       }
-      agg.add(event);
+      add(event);
     }
-  }
-  return { dirs, files: files.length, skipped, days: agg.result() };
+  };
+  for (const file of files) await read(file, agg.add);
+  for (const file of histories) await read(file, past.add);
+  return {
+    found: files.length + histories.length > 0,
+    skipped,
+    days: mergeHistory(agg.result(), past.result()),
+  };
 }
 
 function openUrl(url: string): Promise<boolean> {
@@ -164,9 +176,9 @@ async function main() {
   const log = (s = "") => (o.json ? process.stderr : process.stdout).write(s + "\n");
 
   const cc = await readClaudeCode(o.tz);
-  if (!cc.dirs.length) {
+  if (!cc.found) {
     fail(
-      "No Claude Code logs found in ~/.claude/projects. If you keep them elsewhere, set CLAUDE_CONFIG_DIR.",
+      "No Claude Code logs found in ~/.claude. If you keep them elsewhere, set CLAUDE_CONFIG_DIR.",
     );
   }
   const days = cc.days;
@@ -191,6 +203,7 @@ async function main() {
   let tokens = 0;
   let value = 0;
   const unpriced = new Set<string>();
+  const withTokens = days.filter((d) => Object.keys(d.models).length > 0 && !d.partial).length;
   for (const d of days) {
     for (const [model, u] of Object.entries(d.models)) {
       tokens += totalTokens(u);
@@ -206,6 +219,12 @@ async function main() {
     `  ${int.format(active)} active days · ${int.format(prompts)} prompts · ${compact.format(tokens)} tokens`,
   );
   log(`  ${formatUsd(value)} at API list prices`);
+  if (withTokens < active) {
+    log(
+      `  Tokens and dollars cover ${int.format(withTokens)} of those days. Claude Code deletes its`,
+    );
+    log("  detailed logs after 30 days unless you raise cleanupPeriodDays in its settings.");
+  }
   if (unpriced.size) log(`  (not priced: ${[...unpriced].join(", ")})`);
   if (cc.skipped) log(`  Skipped ${int.format(cc.skipped)} unreadable log lines.`);
   log();

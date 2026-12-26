@@ -27,6 +27,8 @@ export type DayV2 = {
   projects: Record<string, number>;
   /** Prompts per local hour, 0 to 23. */
   h: number[];
+  /** Most of this day's logs were already deleted, so its tokens are leftovers. */
+  partial?: boolean;
 };
 
 export type PayloadV2 = {

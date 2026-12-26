@@ -6,7 +6,7 @@
 npx tokai-cli
 ```
 
-It reads the logs Claude Code keeps on your computer, prints a summary and opens your stats at [usetokai.vercel.app](https://usetokai.vercel.app). Needs Node.js 20 or newer.
+It reads the logs and prompt history Claude Code keeps on your computer, prints a summary and opens your stats at [usetokai.vercel.app](https://usetokai.vercel.app). Needs Node.js 20 or newer.
 
 ## Privacy
 
@@ -24,6 +24,6 @@ It reads the logs Claude Code keeps on your computer, prints a summary and opens
 | `--site <url>` | Open a different TokAi site, such as a local copy       |
 | `--tz <zone>`  | Time zone for days and hours (default: this computer's) |
 
-Claude Code deletes its logs after 30 days by default, so the first run may only cover the last month.
+Claude Code deletes its detailed logs after 30 days by default. Active days and prompts still go back further, because its prompt history is kept, but tokens and dollars may only cover the last month. Raise `cleanupPeriodDays` in `~/.claude/settings.json` to keep more.
 
 Source and issues: [github.com/sabbirzzaman/tokai](https://github.com/sabbirzzaman/tokai). MIT license.

@@ -83,4 +83,25 @@ describe("planVerdict", () => {
     // A year with one month of usage is compared with one month of fees.
     assert.equal(periodValue(r.value.records, "year").planMonths, 1);
   });
+
+  it("charges only for days that still have token counts", () => {
+    const bare = { ...dayV2, in: 0, out: 0, models: {} };
+    const r = parseAgentJson({
+      tokai: 2,
+      tool: "claude-code",
+      days: [
+        { ...bare, d: "2026-04-16" },
+        { ...bare, d: "2026-10-14", models: dayV2.models, partial: true },
+        { ...dayV2, d: "2026-12-01" },
+        { ...dayV2, d: "2026-12-10" },
+      ],
+    });
+    assert.ok(r.ok);
+    assert.equal(r.value.records[0].usage, undefined);
+    const year = periodValue(r.value.records, "year");
+    assert.equal(year.dollars, 40); // the partial day's leftovers don't count
+    assert.equal(year.coveredDays, 10);
+    assert.equal(year.daysWithoutUsage, 2);
+    assert.ok(Math.abs(year.planMonths - 10 / 30.44) < 1e-9);
+  });
 });

@@ -26,6 +26,8 @@ export type DayRecord = {
    * "API value" numbers are computed from.
    */
   usage?: Record<string, ModelUsage>;
+  /** Most of this day's logs were already deleted, so its tokens are leftovers. */
+  partial?: boolean;
 };
 
 export const recordKey = (r: Pick<DayRecord, "tool" | "d">) => `${r.tool}:${r.d}`;

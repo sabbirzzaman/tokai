@@ -105,7 +105,8 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
 
   let line: string;
   if (v.dollars <= 0) {
-    line = "These days were imported without per-model token counts, so there's nothing to price.";
+    line =
+      "Claude Code had already deleted the token counts for these days, so there's nothing to price.";
   } else if (plan === null) {
     line = `That's what Claude Code would have billed you ${stats.range.noun}${soFar} on pay-as-you-go. Pick your plan to see if it's paying off.`;
   } else if (plan === 0) {
@@ -131,6 +132,13 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
           {formatUsd(v.dollars)}
         </p>
         <p className="mt-5 max-w-lg text-lg leading-snug">{line}</p>
+        {v.dollars > 0 && v.coveredDays !== null && (
+          <p className="mt-3 max-w-lg leading-snug text-white/80">
+            This covers the {formatInt(v.coveredDays)} {v.coveredDays === 1 ? "day" : "days"} that
+            still {v.coveredDays === 1 ? "has" : "have"} token counts, and compares{" "}
+            {v.coveredDays === 1 ? "it" : "them"} with the same share of your plan.
+          </p>
+        )}
         {verdict && verdict.better === "plan" && (
           <div
             className="mt-6 max-w-lg"
@@ -156,7 +164,7 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
           estimate, not a bill.
           {v.unpriced.length > 0 && ` Not priced: ${v.unpriced.join(", ")}.`}
           {v.daysWithoutUsage > 0 &&
-            ` ${formatInt(v.daysWithoutUsage)} ${v.daysWithoutUsage === 1 ? "day was" : "days were"} imported with the old prompt and aren't priced. Run npx tokai-cli to fill them in.`}
+            ` ${formatInt(v.daysWithoutUsage)} active ${v.daysWithoutUsage === 1 ? "day has" : "days have"} no token counts and ${v.daysWithoutUsage === 1 ? "isn't" : "aren't"} priced, because Claude Code deletes its logs after a while.`}
         </p>
       </div>
       <div className="self-center rounded-[24px] bg-ink/25 p-5 sm:p-6">
