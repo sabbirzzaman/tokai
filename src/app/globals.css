@@ -6,24 +6,24 @@
 
 /*
  * TokAi visual system
- * Your year is a city at sunset. Pale blue, lilac and pink behind everything,
- * white cards on top, and blue to purple for the thing to press. The full
- * sunset (sun, ember, rose) belongs to the city, the data and share images.
+ * Your year is a neon city at night, in the rain. Dark violet surfaces, one
+ * hot pink for the thing to press, cyan for light and focus. `ink` is the text
+ * color, so it's light; `night` is for text on bright fills and deep panels.
  */
 @theme {
-  --color-ink: #101828;
-  --color-ink-soft: #4a5565;
-  --color-paper: #f5f7ff;
-  --color-sheet: #ffffff;
-  --color-line: #e1e3f4;
-  --color-wash: #eceffd;
-  --color-ultra: #2563eb;
-  --color-ultra-deep: #1d4fd0;
-  --color-grape: #7c3aed;
-  --color-pop: #ec4899;
-  --color-sun: #fdd047;
-  --color-ember: #fb923c;
-  --color-mint: #2bd99f;
+  --color-ink: #f3efff;
+  --color-ink-soft: #b9aedd;
+  --color-night: #0c0720;
+  --color-paper: #140c2e;
+  --color-sheet: #1a1239;
+  --color-line: #372b63;
+  --color-wash: #281d50;
+  --color-ultra: #3b5bff;
+  --color-neon: #2fe6ff;
+  --color-pop: #ff3d8f;
+  --color-sun: #ffc83d;
+  --color-ember: #ff7a2b;
+  --color-mint: #2be5a0;
 }
 
 @theme inline {
@@ -59,24 +59,25 @@
 }
 
 :root {
-  --background: #f5f7ff;
-  --foreground: #101828;
-  --card: #ffffff;
-  --card-foreground: #101828;
-  --popover: #ffffff;
-  --popover-foreground: #101828;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --secondary: #eceffd;
-  --secondary-foreground: #101828;
-  --muted: #eceffd;
-  --muted-foreground: #4a5565;
-  --accent: #eceffd;
-  --accent-foreground: #101828;
-  --destructive: #c8243f;
-  --border: #e1e3f4;
-  --input: #e1e3f4;
-  --ring: #2563eb;
+  color-scheme: dark;
+  --background: #0e0824;
+  --foreground: #f3efff;
+  --card: #1a1239;
+  --card-foreground: #f3efff;
+  --popover: #1a1239;
+  --popover-foreground: #f3efff;
+  --primary: #ff3d8f;
+  --primary-foreground: #0c0720;
+  --secondary: #281d50;
+  --secondary-foreground: #f3efff;
+  --muted: #281d50;
+  --muted-foreground: #b9aedd;
+  --accent: #281d50;
+  --accent-foreground: #f3efff;
+  --destructive: #ff6b81;
+  --border: #372b63;
+  --input: #372b63;
+  --ring: #2fe6ff;
   --radius: 0.875rem;
 }
 
@@ -95,11 +96,11 @@
     @apply text-foreground;
   }
   ::selection {
-    background: var(--color-sun);
-    color: var(--color-ink);
+    background: var(--color-pop);
+    color: var(--color-night);
   }
   :focus-visible {
-    outline: 3px solid var(--color-ultra);
+    outline: 3px solid var(--color-neon);
     outline-offset: 2px;
   }
 }
@@ -115,24 +116,32 @@
   letter-spacing: -0.045em;
 }
 
-/* The one key phrase on a screen: pixel type in sunset colors. */
+/* The one key phrase on a screen: a pixel neon sign. */
 @utility pixel {
   font-family: var(--font-pixel);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-@utility dots {
-  background-image: radial-gradient(circle, rgb(147 51 234 / 0.24) 1px, transparent 1px);
-  background-size: 20px 20px;
+@utility neon-sign {
+  color: #ff6cab;
+  text-shadow:
+    0 0 0.05em #ffd3e6,
+    0 0 0.35em rgb(255 61 143 / 0.75),
+    0 0 1em rgb(255 61 143 / 0.45);
 }
 
-/* A main card: white, with a thin blue to pink edge. */
-@utility edge {
-  border: 2px solid transparent;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, #3b82f6, #a855f7 55%, #ec4899) border-box;
+/*
+ * Square corners with a notch, like the city's pixels. Shadows draw the notch,
+ * so focus outlines still work. Set --edge to the color of the outer pixels.
+ */
+@utility notch {
+  border-radius: 0;
+  box-shadow:
+    3px 0 var(--edge),
+    -3px 0 var(--edge),
+    0 3px var(--edge),
+    0 -3px var(--edge);
 }
 
 /* The page behind everything. Fixed, so long pages don't stretch the colors. */
@@ -142,8 +151,8 @@ body::before {
   inset: 0;
   z-index: -1;
   background-image:
-    radial-gradient(circle, rgb(147 51 234 / 0.24) 1px, transparent 1px),
-    linear-gradient(160deg, #eaf3ff, #f5efff 50%, #fdeff7);
+    radial-gradient(circle, rgb(154 134 255 / 0.2) 1px, transparent 1px),
+    linear-gradient(170deg, #0e0824, #170b35 60%, #240d3f);
   background-size:
     20px 20px,
     auto;

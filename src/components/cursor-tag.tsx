@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTokAi } from "@/lib/store";
 
-const COLORS = ["#0f8a62", "#2563eb", "#9333ea", "#c0267e", "#b4530b"];
+const COLORS = ["#2be5a0", "#2fe6ff", "#ffc83d", "#ff6cab", "#ff9a5c"];
 
 const colorFor = (label: string) =>
   COLORS[[...label].reduce((n, ch) => n + ch.charCodeAt(0), 0) % COLORS.length];
@@ -85,7 +85,7 @@ export function CursorTag() {
     <div
       ref={ref}
       aria-hidden
-      className="pointer-events-none fixed top-0 left-0 z-100 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap text-white transition-[opacity,background-color] duration-200"
+      className="pointer-events-none fixed top-0 left-0 z-100 px-2 py-1 text-xs font-medium whitespace-nowrap text-night transition-[opacity,background-color] duration-200"
       style={{ opacity: label ? 1 : 0, background: colorFor(label ?? "") }}
     >
       {label}

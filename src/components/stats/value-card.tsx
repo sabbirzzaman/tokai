@@ -23,7 +23,7 @@ function PlanPicker({ plan, sample }: { plan: number | null; sample: boolean }) 
   const chip = (selected: boolean) =>
     cn(
       "flex h-11 items-center rounded-full px-4 text-sm font-medium transition-colors",
-      selected ? "bg-white text-ink" : "bg-white/12 text-white hover:bg-white/20",
+      selected ? "bg-white text-night" : "bg-white/12 text-white hover:bg-white/20",
     );
 
   function commitCustom() {
@@ -166,7 +166,7 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
             ` ${formatInt(v.daysWithoutUsage)} active ${v.daysWithoutUsage === 1 ? "day has" : "days have"} no full token counts and ${v.daysWithoutUsage === 1 ? "isn't" : "aren't"} priced, because Claude Code deletes its logs after a while.`}
         </p>
       </div>
-      <div className="self-center rounded-[24px] bg-ink/25 p-5 sm:p-6">
+      <div className="self-center rounded-[24px] bg-night/30 p-5 sm:p-6">
         <PlanPicker key={String(saved)} plan={plan} sample={sample && saved === null} />
       </div>
     </section>

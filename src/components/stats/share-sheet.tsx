@@ -34,7 +34,7 @@ function Segmented<T extends string>({
           <label
             key={o.value}
             className={cn(
-              "relative flex h-9 cursor-pointer items-center rounded-full px-4 text-sm font-medium has-focus-visible:outline-3 has-focus-visible:outline-ultra",
+              "relative flex h-9 cursor-pointer items-center rounded-full px-4 text-sm font-medium has-focus-visible:outline-3 has-focus-visible:outline-neon",
               value === o.value
                 ? "bg-sheet shadow-[0_1px_2px_rgba(25,21,65,0.15)]"
                 : "text-ink-soft",
@@ -187,7 +187,7 @@ export function ShareSheet({
                   <label
                     key={t}
                     className={cn(
-                      "grid size-11 cursor-pointer place-items-center rounded-full border-2 has-focus-visible:outline-3 has-focus-visible:outline-ultra",
+                      "grid size-11 cursor-pointer place-items-center rounded-full border-2 has-focus-visible:outline-3 has-focus-visible:outline-neon",
                       theme === t ? "border-ink" : "border-transparent",
                     )}
                   >
@@ -219,7 +219,7 @@ export function ShareSheet({
                   type="checkbox"
                   checked={value}
                   onChange={(e) => setValue(e.target.checked)}
-                  className="size-5 shrink-0 accent-[#3D2BFF]"
+                  className="size-5 shrink-0 accent-[#2FE6FF]"
                 />
               </label>
             )}
@@ -230,7 +230,7 @@ export function ShareSheet({
                 type="checkbox"
                 checked={tokens}
                 onChange={(e) => setTokens(e.target.checked)}
-                className="size-5 accent-[#3D2BFF]"
+                className="size-5 accent-[#2FE6FF]"
               />
             </label>
 

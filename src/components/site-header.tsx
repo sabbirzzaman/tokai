@@ -22,7 +22,7 @@ function Actions() {
   if (own.length === 0 && !sample) return <DefaultActions />;
   return (
     <Link href="/stats" className={buttonVariants({ size: "sm" })}>
-      {sample && own.length === 0 ? "Back to the sample" : "Open my stats"}
+      {sample && own.length === 0 ? "See the sample" : "Open my stats"}
     </Link>
   );
 }

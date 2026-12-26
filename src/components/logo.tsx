@@ -4,13 +4,6 @@ import { cn } from "@/lib/utils";
 
 export type LogoColors = { roof: string; beam: string; posts: string; text: string };
 
-const ON_LIGHT: LogoColors = {
-  roof: "#2B50E8",
-  beam: "#F26A1B",
-  posts: "#121212",
-  text: "#121212",
-};
-
 export const LOGO_ON_DARK: LogoColors = {
   roof: "#6E8BFF",
   beam: "#F26A1B",
@@ -19,7 +12,13 @@ export const LOGO_ON_DARK: LogoColors = {
 };
 
 /** The full logo: gate mark and wordmark. Also drawn on the share card, so it takes plain sizes. */
-export function LogoArt({ height, colors = ON_LIGHT }: { height: number; colors?: LogoColors }) {
+export function LogoArt({
+  height,
+  colors = LOGO_ON_DARK,
+}: {
+  height: number;
+  colors?: LogoColors;
+}) {
   return (
     <svg width={(height * 190) / 64} height={height} viewBox="0 0 190 64" aria-hidden>
       <path d={ROOF} fill={colors.roof} />

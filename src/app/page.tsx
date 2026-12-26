@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { Check, Lock, Play, X } from "lucide-react";
-import { CityHero } from "@/components/city/city-hero";
+import { Check, Lock, X } from "lucide-react";
+import { CityHero, EnterButton } from "@/components/city/city-hero";
 import { SendLink } from "@/components/countdown/send-link";
 import { Logo } from "@/components/logo";
 import { SampleButton } from "@/components/sample-button";
@@ -10,7 +10,7 @@ import { AccuracyBadge, ToolAvatar } from "@/components/tool-avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { CLI_COMMAND, CLI_TOOLS } from "@/lib/agent-prompt";
 import { isAvailable } from "@/lib/availability";
-import { COUNTDOWN_PATH, COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
+import { COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
 import { CHAT_TOOLS, CODE_TOOLS, type Tool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -85,7 +85,7 @@ function Command() {
   return (
     <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-ink pointer-coarse:hidden">
       One command:
-      <code className="rounded-full bg-ink px-3 py-1 font-mono text-[13px] text-white">
+      <code className="border border-line bg-night px-3 py-1 font-mono text-[13px] text-white">
         {CLI_COMMAND}
       </code>
       No account, no upload.
@@ -94,8 +94,7 @@ function Command() {
 }
 
 const HEADLINE = "text-[clamp(2.5rem,6vw,5rem)] leading-[1.04] font-semibold text-balance squeeze";
-const KEY_PHRASE =
-  "mt-1 block -rotate-2 bg-linear-to-r from-ultra via-grape to-[#d6249f] bg-clip-text pb-2 text-[1.5em] leading-[0.95] text-transparent pixel";
+const KEY_PHRASE = "mt-1 block pb-3 text-[1.6em] leading-[0.95] neon-sign pixel";
 const LEAD = "mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-balance text-ink/80";
 
 function Hero() {
@@ -108,11 +107,11 @@ function Hero() {
         See what your coding agent would cost at API prices, next to what you pay. Your chats never
         leave your device.
       </p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
+      <div className="mt-6 flex flex-wrap justify-center gap-4">
         <Link href="/connect?tool=claude-code" className={buttonVariants({ size: "lg" })}>
           Get your number
         </Link>
-        <SampleButton variant="outline" size="lg" />
+        <EnterButton />
       </div>
       <Command />
     </section>
@@ -126,10 +125,10 @@ function SeasonHero() {
         Your {COUNTDOWN_YEAR} with AI is <span className={KEY_PHRASE}>a city</span>
       </h1>
       <p className={LEAD}>
-        Every week you used Claude Code is a building. The busier the week, the taller it gets.
-        Build yours, then count down to {COUNTDOWN_YEAR + 1} with it.
+        Every week you used Claude Code is a building. The busier the week, the taller it gets. Go
+        through the gate and walk your year to {COUNTDOWN_YEAR + 1}.
       </p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
+      <div className="mt-6 flex flex-wrap justify-center gap-4">
         <Link
           href="/connect?tool=claude-code"
           className={cn(buttonVariants({ size: "lg" }), "pointer-coarse:hidden")}
@@ -137,9 +136,7 @@ function SeasonHero() {
           Build my city
         </Link>
         <SendLink size="lg" className="hidden pointer-coarse:inline-flex" />
-        <Link href={COUNTDOWN_PATH} className={buttonVariants({ variant: "outline", size: "lg" })}>
-          <Play className="fill-current" aria-hidden /> Play the countdown
-        </Link>
+        <EnterButton />
       </div>
       <Command />
       <p className="mt-5 hidden text-sm text-ink pointer-coarse:block">
@@ -176,7 +173,7 @@ export default async function Home() {
             <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
               {STEPS.map((s, i) => (
                 <li key={s.title} className="relative">
-                  <span className="block text-7xl leading-none font-bold num text-ultra">
+                  <span className="block text-7xl leading-none font-bold num text-neon">
                     {i + 1}
                   </span>
                   <h3 className="mt-4 text-xl font-semibold">{s.title}</h3>
@@ -233,7 +230,11 @@ export default async function Home() {
         </section>
 
         {/* Privacy */}
-        <section id="privacy" data-cursor="Secret keeper" className="scroll-mt-8 bg-ink text-white">
+        <section
+          id="privacy"
+          data-cursor="Secret keeper"
+          className="scroll-mt-8 bg-night text-white"
+        >
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_1fr]">
             <div>
               <Lock className="size-8 text-sun" aria-hidden />

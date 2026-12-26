@@ -35,8 +35,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "exact",
     status: "ready",
-    color: "#3D2BFF",
-    onColor: "#FFFFFF",
+    color: "#5C86FF",
+    onColor: "#0C0720",
   },
   codex: {
     id: "codex",
@@ -46,8 +46,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "exact",
     status: "soon",
-    color: "#A3195B",
-    onColor: "#FFFFFF",
+    color: "#E05CF0",
+    onColor: "#0C0720",
   },
   "gemini-cli": {
     id: "gemini-cli",
@@ -57,8 +57,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "exact",
     status: "soon",
-    color: "#B85F00",
-    onColor: "#FFFFFF",
+    color: "#FF8A3D",
+    onColor: "#0C0720",
   },
   cursor: {
     id: "cursor",
@@ -68,8 +68,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "exact",
     status: "soon",
-    color: "#0E8C7A",
-    onColor: "#FFFFFF",
+    color: "#1FC7B0",
+    onColor: "#0C0720",
   },
   copilot: {
     id: "copilot",
@@ -79,8 +79,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "partial",
     status: "soon",
-    color: "#2E6B45",
-    onColor: "#FFFFFF",
+    color: "#5CC27F",
+    onColor: "#0C0720",
   },
   chatgpt: {
     id: "chatgpt",
@@ -91,7 +91,7 @@ export const TOOLS: Record<ToolId, Tool> = {
     accuracy: "estimated",
     status: "ready",
     color: "#FF4D8D",
-    onColor: "#191541",
+    onColor: "#0C0720",
   },
   claude: {
     id: "claude",
@@ -101,8 +101,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "export",
     accuracy: "estimated",
     status: "ready",
-    color: "#9C8CFF",
-    onColor: "#191541",
+    color: "#B79CFF",
+    onColor: "#0C0720",
   },
   gemini: {
     id: "gemini",
@@ -113,7 +113,7 @@ export const TOOLS: Record<ToolId, Tool> = {
     accuracy: "estimated",
     status: "soon",
     color: "#FFB21E",
-    onColor: "#191541",
+    onColor: "#0C0720",
   },
 };
 

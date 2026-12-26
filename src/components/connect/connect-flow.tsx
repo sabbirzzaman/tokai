@@ -25,7 +25,7 @@ function ToolChip({ tool, selected }: { tool: Tool; selected: boolean }) {
       aria-current={selected ? "page" : undefined}
       className={cn(
         "flex h-11 shrink-0 items-center gap-2 rounded-full border pr-4 pl-1.5 text-[15px] font-medium transition-colors",
-        selected ? "border-ink bg-ink text-white" : "border-line bg-sheet hover:border-ink/40",
+        selected ? "border-neon bg-wash text-white" : "border-line bg-sheet hover:border-ink/40",
       )}
     >
       <ToolAvatar
@@ -44,7 +44,7 @@ function ToolChip({ tool, selected }: { tool: Tool; selected: boolean }) {
 function ComingSoon({ tool }: { tool: Tool }) {
   return (
     <div className="rounded-[32px] bg-sheet p-8 sm:p-10">
-      <Clock className="size-8 text-ultra" aria-hidden />
+      <Clock className="size-8 text-neon" aria-hidden />
       <h2 className="mt-5 max-w-xl text-4xl leading-tight font-bold tracking-[-0.03em] squeeze">
         {tool.name} is coming soon.
       </h2>
@@ -82,7 +82,7 @@ function Steps({ current }: { current: 1 | 2 | 3 }) {
                 state === "todo"
                   ? "bg-wash text-ink-soft"
                   : state === "done"
-                    ? "bg-mint text-ink"
+                    ? "bg-mint text-night"
                     : "bg-ultra text-white",
               )}
             >

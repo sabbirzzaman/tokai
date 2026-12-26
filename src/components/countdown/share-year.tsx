@@ -145,7 +145,7 @@ export function ShareYear({
                   <label
                     key={f.value}
                     className={cn(
-                      "relative flex h-11 cursor-pointer items-center rounded-full px-5 text-[15px] font-medium has-focus-visible:outline-3 has-focus-visible:outline-ultra",
+                      "relative flex h-11 cursor-pointer items-center rounded-full px-5 text-[15px] font-medium has-focus-visible:outline-3 has-focus-visible:outline-neon",
                       format === f.value
                         ? "bg-sheet shadow-[0_1px_2px_rgba(25,21,65,0.15)]"
                         : "text-ink-soft",
@@ -174,7 +174,7 @@ export function ShareYear({
                   checked={money}
                   disabled={busy}
                   onChange={(e) => setMoney(e.target.checked)}
-                  className="size-5 shrink-0 accent-[#3D2BFF]"
+                  className="size-5 shrink-0 accent-[#2FE6FF]"
                 />
               </label>
             )}

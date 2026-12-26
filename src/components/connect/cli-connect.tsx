@@ -30,7 +30,7 @@ export function CliConnect() {
         <h2 id="cli-title" className="text-xl font-semibold">
           Run this in any terminal
         </h2>
-        <div className="mt-5 flex items-center gap-3 rounded-[24px] bg-ink py-3 pr-3 pl-6 text-white">
+        <div className="mt-5 flex items-center gap-3 rounded-[24px] border border-line bg-night py-3 pr-3 pl-6 text-white">
           <Terminal className="size-5 shrink-0 text-white/50" aria-hidden />
           <code className="flex-1 font-mono text-[clamp(1.1rem,3vw,1.5rem)]">{CLI_COMMAND}</code>
           <Button variant="light" onClick={copy} aria-live="polite">
@@ -55,15 +55,15 @@ export function CliConnect() {
 
       <section aria-label="Privacy and refreshing" className="space-y-4 self-start">
         <div className="flex gap-3 rounded-[18px] bg-mint/15 p-5 leading-relaxed">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#0b7a55]" aria-hidden />
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
           <p>
             <strong className="font-semibold">No upload, no account.</strong> The totals ride in the
             part of the link after #, which browsers never send to a server. Message text, code and
             file contents never go into the output.
           </p>
         </div>
-        <div className="flex gap-3 rounded-[18px] bg-sheet p-5 leading-relaxed shadow-[0_1px_0_#dfddec]">
-          <RefreshCw className="mt-0.5 size-5 shrink-0 text-ultra" aria-hidden />
+        <div className="flex gap-3 rounded-[18px] border border-line bg-sheet p-5 leading-relaxed">
+          <RefreshCw className="mt-0.5 size-5 shrink-0 text-neon" aria-hidden />
           <p>
             <strong className="font-semibold">Run it again whenever you like.</strong> Your stats
             update, and days you&apos;ve already imported are never counted twice.

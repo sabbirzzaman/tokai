@@ -140,7 +140,10 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
             {s.hours.map((n, h) => (
               <span
                 key={h}
-                className={cn("flex-1 rounded-[4px]", h === s.peakHour ? "bg-ink" : "bg-ink/25")}
+                className={cn(
+                  "flex-1 rounded-[4px]",
+                  h === s.peakHour ? "bg-night" : "bg-night/25",
+                )}
                 style={{ height: `${Math.max(4, (n / max) * 100)}%` }}
               />
             ))}
@@ -175,7 +178,7 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
               {s.buckets.map((b) => (
                 <span
                   key={b.key}
-                  className={cn("flex-1 rounded-[4px]", b === best ? "bg-ink" : "bg-ink/25")}
+                  className={cn("flex-1 rounded-[4px]", b === best ? "bg-night" : "bg-night/25")}
                   style={{ height: `${Math.max(3, (b.total / max) * 100)}%` }}
                 />
               ))}
@@ -356,7 +359,7 @@ export function Story({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-sm" />
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-night/70 backdrop-blur-sm" />
         <DialogPrimitive.Popup
           aria-label={`Your ${stats.range.title} recap`}
           onKeyDown={onKey}
@@ -365,7 +368,7 @@ export function Story({
           <div
             className={cn(
               "@container relative flex w-full flex-col overflow-hidden transition-colors duration-300 sm:aspect-[9/16] sm:h-[min(92vh,860px)] sm:w-auto sm:rounded-[32px]",
-              light ? "text-white" : "text-ink",
+              light ? "text-white" : "text-night",
             )}
             style={{ background: slide.bg }}
           >
@@ -373,12 +376,12 @@ export function Story({
               {slides.map((_, i) => (
                 <span
                   key={i}
-                  className={cn("h-1 flex-1 rounded-full", light ? "bg-white/25" : "bg-ink/15")}
+                  className={cn("h-1 flex-1 rounded-full", light ? "bg-white/25" : "bg-night/15")}
                 >
                   <span
                     className={cn(
                       "block h-full rounded-full transition-[width] duration-300",
-                      light ? "bg-white" : "bg-ink",
+                      light ? "bg-white" : "bg-night",
                     )}
                     style={{ width: i <= index ? "100%" : "0%" }}
                   />
@@ -392,7 +395,7 @@ export function Story({
               <DialogPrimitive.Close
                 className={cn(
                   "grid size-11 place-items-center rounded-full",
-                  light ? "hover:bg-white/15" : "hover:bg-ink/10",
+                  light ? "hover:bg-white/15" : "hover:bg-night/10",
                 )}
               >
                 <X className="size-5" aria-hidden />
@@ -432,7 +435,7 @@ export function Story({
                 disabled={index === 0}
                 className={cn(
                   "grid size-11 place-items-center rounded-full disabled:opacity-0",
-                  light ? "bg-white/15" : "bg-ink/10",
+                  light ? "bg-white/15" : "bg-night/10",
                 )}
               >
                 <ChevronLeft aria-hidden />
@@ -444,7 +447,7 @@ export function Story({
                 disabled={index === last}
                 className={cn(
                   "grid size-11 place-items-center rounded-full disabled:opacity-0",
-                  light ? "bg-white/15" : "bg-ink/10",
+                  light ? "bg-white/15" : "bg-night/10",
                 )}
               >
                 <ChevronRight aria-hidden />

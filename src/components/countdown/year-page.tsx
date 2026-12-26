@@ -128,7 +128,7 @@ export function YearPage() {
           </Link>
           <div className="flex items-center gap-2">
             {kind === "sample" && (
-              <span className="rounded-full bg-sun px-3 py-1.5 text-sm font-medium text-ink">
+              <span className="rounded-full bg-sun px-3 py-1.5 text-sm font-medium text-night">
                 Sample data
               </span>
             )}
@@ -230,7 +230,7 @@ export function YearPage() {
             <code className="font-mono text-[0.9em]">~/.claude/settings.json</code>. The logs stay
             on your computer and take up some disk space.
           </p>
-          <pre className="mt-5 overflow-x-auto rounded-[18px] bg-ink p-5 font-mono text-sm">
+          <pre className="mt-5 overflow-x-auto rounded-[18px] bg-night p-5 font-mono text-sm">
             {`"cleanupPeriodDays": 400`}
           </pre>
         </section>

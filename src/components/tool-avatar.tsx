@@ -35,7 +35,7 @@ export function AccuracyBadge({ accuracy }: { accuracy: "exact" | "estimated" | 
     <span
       className={cn(
         "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium",
-        accuracy === "exact" ? "bg-ink text-white" : "bg-wash text-ink-soft",
+        accuracy === "exact" ? "bg-mint/15 text-mint" : "bg-wash text-ink-soft",
       )}
     >
       <span

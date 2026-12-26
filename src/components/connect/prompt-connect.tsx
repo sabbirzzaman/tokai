@@ -93,14 +93,14 @@ export function PromptConnect({
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
       <section aria-labelledby="step-copy">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-ink text-lg font-bold num text-white">
+          <span className="grid size-9 place-items-center rounded-full bg-ultra text-lg font-bold num text-white">
             1
           </span>
           <h2 id="step-copy" className="text-xl font-semibold">
             Copy this prompt into {tool.name}
           </h2>
         </div>
-        <div className="mt-5 overflow-hidden rounded-[24px] bg-ink text-white">
+        <div className="mt-5 overflow-hidden rounded-[24px] border border-line bg-night text-white">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 py-2 pr-2 pl-5">
             <span className="text-sm text-white/60">Run it from any folder</span>
             <Button variant="light" size="sm" onClick={copy} aria-live="polite">
@@ -113,7 +113,7 @@ export function PromptConnect({
           </pre>
         </div>
         <div className="mt-4 flex gap-3 rounded-[18px] bg-mint/15 p-4 text-sm leading-relaxed">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#0b7a55]" aria-hidden />
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
           <p>
             The prompt tells your agent to write numbers only: no messages, code or file contents.
             TokAi also rejects anything that isn&apos;t a number or a short name.
@@ -123,7 +123,7 @@ export function PromptConnect({
 
       <section aria-labelledby="step-paste">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-ink text-lg font-bold num text-white">
+          <span className="grid size-9 place-items-center rounded-full bg-ultra text-lg font-bold num text-white">
             2
           </span>
           <h2 id="step-paste" className="text-xl font-semibold">
@@ -150,7 +150,7 @@ export function PromptConnect({
             aria-invalid={result ? !result.ok : undefined}
             aria-describedby="paste-status"
             className={cn(
-              "block h-28 w-full resize-y rounded-[18px] border bg-sheet p-4 font-mono text-[12.5px] leading-relaxed outline-none placeholder:text-ink-soft/60 focus-visible:border-ultra",
+              "block h-28 w-full resize-y rounded-[18px] border bg-sheet p-4 font-mono text-[12.5px] leading-relaxed outline-none placeholder:text-ink-soft/60 focus-visible:border-neon",
               result && !result.ok ? "border-destructive" : "border-line",
             )}
           />
@@ -171,7 +171,7 @@ export function PromptConnect({
           )}
           {result?.ok && (
             <div className="rounded-[24px] border border-line bg-sheet p-6">
-              <p className="mb-5 flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
+              <p className="mb-5 flex items-center gap-2 text-sm font-medium text-mint">
                 <Check className="size-4" aria-hidden /> Looks good. Here&apos;s what TokAi found:
               </p>
               <Summary value={result.value} />
@@ -202,7 +202,10 @@ export function ConnectedPanel({ value, toolName }: { value: AgentImport; toolNa
         </Link>
         <Link
           href="/connect?tool=chatgpt"
-          className={cn(buttonVariants({ size: "lg" }), "bg-white/12 hover:bg-white/20")}
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "bg-white/12 [--edge:transparent] hover:bg-white/20 hover:[--edge:transparent]",
+          )}
         >
           Connect another AI
         </Link>

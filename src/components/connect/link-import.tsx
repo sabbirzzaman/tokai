@@ -90,7 +90,7 @@ export function LinkImport() {
   if (state.kind === "reading") {
     return (
       <div className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
-        <LoaderCircle className="size-8 animate-spin text-ultra" aria-hidden />
+        <LoaderCircle className="size-8 animate-spin text-neon" aria-hidden />
         <p className="text-lg font-semibold">Reading your totals on this device</p>
       </div>
     );
@@ -133,17 +133,17 @@ export function LinkImport() {
   };
   return (
     <div className="max-w-3xl">
-      <p className="flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
+      <p className="flex items-center gap-2 text-sm font-medium text-mint">
         <Check className="size-4" aria-hidden /> Read from your link, on this device
       </p>
       <h1 className="mt-3 text-[clamp(2.75rem,7vw,4.5rem)] leading-[0.92] font-bold tracking-[-0.04em] squeeze">
         Your {TOOLS[value.tool].name} totals are here.
       </h1>
-      <div className="mt-10 rounded-[28px] bg-sheet p-6 shadow-[0_1px_0_#dfddec] sm:p-8">
+      <div className="mt-10 rounded-[28px] border border-line bg-sheet p-6 sm:p-8">
         <Summary value={value} />
       </div>
       <div className="mt-5 flex gap-3 rounded-[18px] bg-mint/15 p-4 text-sm leading-relaxed">
-        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#0b7a55]" aria-hidden />
+        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
         <p>
           Only daily numbers, model names and folder names. They&apos;ll be saved in this browser.
           Days you&apos;ve imported before are updated, not added twice.

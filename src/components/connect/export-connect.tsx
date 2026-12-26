@@ -91,7 +91,7 @@ export function ExportConnect({
         <ol className="mt-5 space-y-5">
           {guide?.steps.map((step, i) => (
             <li key={step} className="flex gap-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-lg font-bold num text-white">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ultra text-lg font-bold num text-white">
                 {i + 1}
               </span>
               <p className="pt-1.5 leading-relaxed">{step}</p>
@@ -131,7 +131,7 @@ export function ExportConnect({
           </div>
         ) : state.kind === "ready" ? (
           <div className="rounded-[24px] border border-line bg-sheet p-6">
-            <p className="mb-5 flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
+            <p className="mb-5 flex items-center gap-2 text-sm font-medium text-mint">
               <Check className="size-4" aria-hidden /> Read on this device. Here&apos;s what TokAi
               found:
             </p>

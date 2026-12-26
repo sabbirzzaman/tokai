@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { buildShow, decodeShow, encodeShow } from "../countdown/show";
 import type { DayRecord } from "../types";
 import { buildCity } from "./city";
-import { fit } from "./draw";
+import { APPROACH, layout, walked, WALK } from "./draw";
 
 const rec = (d: string, prompts: number): DayRecord => ({
   tool: "claude-code",
@@ -53,14 +53,24 @@ describe("buildCity", () => {
   });
 });
 
-describe("fit", () => {
-  it("never makes the city wider than the street", () => {
-    for (let street = 250; street < 3000; street += 7) {
-      for (const count of [52, 84]) {
-        const { u, cols } = fit(street, count);
-        assert.ok(u * (cols + 1) * count <= street, `${count} in ${street}`);
-        assert.ok(cols >= 3 || street < count * 4);
+describe("the scene", () => {
+  it("never runs the city off the canvas", () => {
+    for (let w = 210; w < 900; w += 7) {
+      for (const lots of [52, 84]) {
+        const { gap, slot, half } = layout(w, 260, 110, lots);
+        assert.ok(gap + slot * half * 2 <= w, `${lots} lots in ${w}`);
       }
     }
+  });
+
+  it("walks forward without jumps and stops at the end", () => {
+    let before = walked(0);
+    for (let t = 0.02; t <= APPROACH + WALK + 1; t += 0.02) {
+      const now = walked(t);
+      assert.ok(now >= before && now - before < 0.12, `jump at ${t}`);
+      before = now;
+    }
+    assert.equal(walked(-0.01), 0);
+    assert.equal(walked(APPROACH + WALK), walked(APPROACH + WALK + 5));
   });
 });

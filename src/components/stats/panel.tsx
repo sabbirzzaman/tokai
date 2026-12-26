@@ -19,7 +19,7 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={headingId}
-      className={cn("rounded-[24px] bg-sheet p-5 shadow-[0_1px_0_#dfddec] sm:p-6", className)}
+      className={cn("rounded-[24px] border border-line bg-sheet p-5 sm:p-6", className)}
     >
       <div className="flex min-h-7 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={headingId} className="text-[17px] font-semibold">

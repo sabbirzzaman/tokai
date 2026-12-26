@@ -71,8 +71,8 @@ function Delta({
         diff === 0
           ? "bg-wash text-ink-soft"
           : up
-            ? "bg-mint/20 text-[#0b6b4b]"
-            : "bg-pop/15 text-[#a3164f]",
+            ? "bg-mint/20 text-mint"
+            : "bg-pop/15 text-[#ff9cc6]",
       )}
     >
       {diff === 0 ? "Same as" : `${up ? "+" : "−"}${formatInt(Math.abs(diff))}${unit} vs`}{" "}
@@ -86,7 +86,7 @@ function Hero({ stats }: { stats: PeriodStats }) {
   return (
     <section
       aria-labelledby="active-title"
-      className="rounded-[32px] bg-sheet p-6 shadow-[0_1px_0_#dfddec] sm:p-8 lg:col-span-2"
+      className="rounded-[32px] border border-line bg-sheet p-6 sm:p-8 lg:col-span-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="active-title" className="text-[17px] font-semibold">
@@ -127,7 +127,7 @@ function Persona({ stats, onPlay }: { stats: PeriodStats; onPlay: () => void }) 
   return (
     <section
       aria-labelledby="persona-title"
-      className="flex flex-col rounded-[32px] bg-ink p-6 text-white sm:p-8"
+      className="flex flex-col rounded-[32px] border border-line bg-night p-6 text-white sm:p-8"
     >
       <h2 id="persona-title" className="text-[15px] text-white/70">
         Your AI personality
@@ -221,7 +221,7 @@ function Tiles({ stats }: { stats: PeriodStats }) {
   return (
     <section
       aria-label="Totals"
-      className="grid grid-cols-2 overflow-hidden rounded-[24px] bg-sheet shadow-[0_1px_0_#dfddec] lg:col-span-3 lg:grid-cols-4"
+      className="grid grid-cols-2 overflow-hidden rounded-[24px] border border-line bg-sheet lg:col-span-3 lg:grid-cols-4"
     >
       {cells.map((c, i) => (
         <div
@@ -246,7 +246,7 @@ function Tiles({ stats }: { stats: PeriodStats }) {
               >
                 <span className="bg-ink" style={{ width: `${pct(t.input)}%` }} />
                 <span className="bg-ultra" style={{ width: `${pct(t.output)}%` }} />
-                <span className="bg-[#c9c3ff]" style={{ width: `${pct(t.cache)}%` }} />
+                <span className="bg-[#6d5fb8]" style={{ width: `${pct(t.cache)}%` }} />
               </div>
               <p className="mt-1.5 flex gap-3 text-xs text-ink-soft" aria-hidden>
                 <span>In {formatCompact(t.input)}</span>
@@ -266,7 +266,7 @@ function EmptyState() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-start justify-center px-5 py-20 sm:px-8">
       <Tally
-        marks={[{ color: "#dfddec" }, { color: "#dfddec" }, { color: "#dfddec" }]}
+        marks={[{ color: "#372b63" }, { color: "#372b63" }, { color: "#372b63" }]}
         label="No tally yet"
         groupClassName="h-16 w-14"
       />
@@ -354,7 +354,7 @@ export function Dashboard() {
       </header>
 
       {snap.sample && (
-        <div className="bg-sun">
+        <div className="bg-sun text-night">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-8">
             <p className="font-medium">
               You&apos;re looking at sample data. None of these numbers are real.
@@ -366,7 +366,7 @@ export function Dashboard() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="hover:bg-ink/10"
+                className="text-night hover:bg-night/10"
                 onClick={() => setSample(false)}
               >
                 {snap.own.length ? "Back to my data" : "Leave sample"}
@@ -378,7 +378,7 @@ export function Dashboard() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-24 sm:px-8">
         {wrapped && (
-          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[24px] bg-ink px-5 py-4 text-white sm:px-6">
+          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[24px] border border-line bg-night px-5 py-4 text-white sm:px-6">
             <p className="text-lg font-semibold">
               Your {wrapped.year} with AI is ready.
               <span className="ml-2 font-normal text-white/70">
@@ -453,7 +453,7 @@ export function Dashboard() {
                   }}
                   className={cn(
                     "h-9 rounded-full px-4 text-sm font-medium transition-colors",
-                    period === p.value ? "bg-ink text-white" : "text-ink-soft hover:text-ink",
+                    period === p.value ? "bg-neon text-night" : "text-ink-soft hover:text-ink",
                   )}
                 >
                   {p.label}
