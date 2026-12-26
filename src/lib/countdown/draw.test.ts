@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { sampleRecords } from "../sample";
 import { camera, COUNT, plan, RUN_UP } from "./draw";
-import { dronesPerDay, sign } from "./drones";
 import { buildShow } from "./show";
 
 const today = new Date(2026, 11, 26);
@@ -45,25 +44,5 @@ describe("the fireworks", () => {
       }
       assert.ok(lightAt.every((t) => t >= 0 && t < COUNT));
     }
-  });
-});
-
-describe("the drones", () => {
-  it("spell every number without holes, inside its box, for small and large swarms", () => {
-    for (const most of [130, 180, 288, 366]) {
-      for (const text of ["2027", ...Array.from({ length: 12 }, (_, i) => String(i + 1))]) {
-        const { points, gap } = sign(text, most);
-        assert.ok(points.length > 20 && points.length <= most, `${text}: ${points.length}`);
-        assert.ok(gap < 0.15, `${text} at ${most}: ${gap}`);
-        for (const [x, y] of points) {
-          assert.ok(Math.abs(x) < 1.7 && y > -0.1 && y < 1.1, `${text}: ${x}, ${y}`);
-        }
-      }
-    }
-  });
-
-  it("are enough for people with only a few active days", () => {
-    for (const days of [1, 7, 40, 179, 180, 366]) assert.ok(days * dronesPerDay(days) >= 180);
-    assert.equal(dronesPerDay(288), 1);
   });
 });

@@ -1,5 +1,5 @@
 import { SITE } from "../brand";
-import { drawLogo } from "../canvas-art";
+import { drawLogo, drawNeon } from "../canvas-art";
 import { buildCity } from "../city/city";
 import {
   APPROACH,
@@ -8,13 +8,11 @@ import {
   layout,
   LEAD,
   LENGTH,
-  lotX,
   MARCH_HORIZON,
   RISE,
   type Scene,
 } from "../city/draw";
 import { formatInt } from "../format";
-import { drawDrones } from "./drones";
 import { beats, type Beat, type Show } from "./show";
 
 /**
@@ -22,11 +20,9 @@ import { beats, type Beat, type Show } from "./show";
  * all go through here, so they always match. Same inputs, same picture.
  *
  * Before 0 you stand at the gate of a dark city. From 0 to 12 s you walk
- * through it, one gate a second, under a swarm of drones that flies the count.
- * The buildings of that month (or week) light up, so do the drones of its
- * active days, and its busiest day gets a firework. At 12 s you come out, the
- * swarm opens into the new year, and every active day goes off as a firework
- * over the lit skyline. The picture settles by END.
+ * through it, one gate a second. The buildings of that month (or week) light
+ * up, and every active day goes off as a firework. At 12 s you come out, and
+ * the whole skyline is lit under the new year. The picture settles by END.
  *
  * Sizes are CSS pixels: scale the context first for dense screens.
  */
@@ -36,13 +32,14 @@ export const END = 16;
 /** Seconds before the count when the walk to the gate begins. */
 export const RUN_UP = APPROACH;
 
+const PINK = "#ff2b84";
 const INK = "#eef0fb";
 const SOFT = "#c3c7e2";
 const SUN = "#ffc83d";
 const NIGHT = "#07070f";
 const COLORS = ["#35dcff", "#ff4a9b", "#ffc83d", "#9a8cff", "#ffffff", "#ff8a4c"];
 
-export type Fonts = { text: string };
+export type Fonts = { text: string; tube: string };
 
 export type Frame = {
   w: number;
@@ -68,11 +65,9 @@ export type Frame = {
 type Ctx = CanvasRenderingContext2D;
 
 type Burst = {
-  /** When its day is counted, and when it goes off over the skyline. */
+  /** When it goes off during the count, and again over the skyline. */
   at: number;
   again: number;
-  /** The busiest day of its second, which also goes off during the walk. */
-  best: boolean;
   /** Where in the sky, 0 to 1. */
   x: number;
   y: number;
@@ -117,16 +112,13 @@ function makePlan(show: Show) {
   const bursts: Burst[] = [];
   list.forEach((beat, i) => {
     let k = 0;
-    const most = Math.max(...show.levels.slice(beat.from, beat.to));
-    const best = most > 0 ? show.levels.indexOf(most, beat.from) : -1;
     for (let day = beat.from; day < beat.to; day++) {
       const level = show.levels[day];
       if (!level) continue;
       const c = Math.floor(rnd(day, 1) * COLORS.length);
       bursts.push({
         at: i + 0.3 + (0.6 * k) / Math.max(1, beat.active - 1),
-        again: COUNT + 0.75 + rnd(day, 3) * 2.2,
-        best: day === best,
+        again: COUNT + 0.15 + rnd(day, 3) * 1.6,
         // Fixed steps that never bunch up, so neighbouring days land apart.
         x: (0.5 + bursts.length * 0.754878 + rnd(day, 2) * 0.16) % 1,
         y: (0.5 + bursts.length * 0.56984 + rnd(day, 4) * 0.16) % 1,
@@ -267,14 +259,14 @@ function words(f: Frame) {
   const tall = f.h - (f.inset ?? 0);
   const u = Math.min(f.w, (tall - top) * 0.78);
   // The count shares its height with the gates coming up below it.
-  const c = Math.min(f.w, Math.max(200, (tall - top) * 0.64));
-  const number = top + c * 0.375;
+  const c = Math.min(f.w, (tall - top) * 0.64);
+  const number = top + c * 0.43;
   const title = top + u * 0.07;
   const year = title + u * 0.38;
   const total = year + u * 0.125;
   return {
     u,
-    count: { u: c, number, caption: number + c * 0.16, sub: number + c * 0.217 },
+    count: { u: c, number, caption: number + c * 0.12, sub: number + c * 0.185 },
     end: { title, year, total, money: total + u * 0.062 },
     bottom: total + u * (f.show.dollars === null ? 0.04 : 0.1),
   };
@@ -300,33 +292,21 @@ function drawCount(ctx: Ctx, f: Frame) {
   const beat = plan(f.show).beats[Math.floor(f.t)];
   const { count } = words(f);
   const { u } = count;
+  const into = f.t % 1;
+  const pop = f.calm ? 1 : 1 + 0.16 * (1 - easeOut(into / 0.28));
+  drawNeon(
+    ctx,
+    String(COUNT - Math.floor(f.t)),
+    f.w / 2,
+    count.number,
+    u * 0.46,
+    PINK,
+    f.fonts.tube,
+    { center: true, pop },
+  );
   say(ctx, f, beat.caption, count.caption, u * 0.08, SUN);
   const days = `${beat.active} ${beat.active === 1 ? "day" : "days"}`;
   say(ctx, f, beat.active ? days : "a quiet one", count.sub, u * 0.05, INK, { weight: 600 });
-}
-
-/** The drones: the count, then the new year. */
-function drawSwarm(ctx: Ctx, f: Frame) {
-  const { bursts, city } = plan(f.show);
-  const base = outside(f);
-  const place = layout(f.w, f.h - (base.lift ?? 0), base.stage, city.lots.length);
-  const { count, end, u } = words(f);
-  drawDrones(ctx, {
-    t: f.t,
-    count: COUNT,
-    calm: f.calm,
-    days: bursts.map((b) => ({
-      at: b.at,
-      when: b.seed / Math.max(1, f.show.levels.length - 1),
-      roof: [
-        f.w / 2 + lotX(place, b.lot) + place.slot / 2,
-        place.ground - place.tall * city.lots[b.lot].height,
-      ],
-    })),
-    x: f.w / 2,
-    number: { foot: count.number, high: count.u * 0.33 },
-    year: { foot: end.year, high: u * 0.265, text: String(f.show.year + 1) },
-  });
 }
 
 /** The whole city from outside, with every day in the sky. */
@@ -360,7 +340,7 @@ function drawSkyline(ctx: Ctx, f: Frame) {
   // Smaller when there are more of them, so a full year still has dark sky in it.
   const room = Math.sqrt((f.w * (low - high)) / Math.max(24, bursts.length));
   for (const b of bursts) {
-    const age = f.t - b.again;
+    const age = f.t - (done && !f.calm ? b.again : b.at);
     if (age < 0) continue;
     const x = f.w * (0.03 + b.x * 0.94);
     const y = high + b.y * (low - high);
@@ -368,7 +348,7 @@ function drawSkyline(ctx: Ctx, f: Frame) {
     const behind = y < w.bottom + r * 0.4 && Math.abs(x - f.w / 2) < w.u * 0.5 + r * 0.4;
     const grow = f.calm ? 1 : 0.2 + 0.8 * easeOut(age / 0.45);
     const flare = f.calm ? clamp(age / 0.4) : 1 + 0.6 * clamp(1 - age / 0.5);
-    drawBurst(ctx, b, x, y, r * grow, null, (behind ? 0.16 : 0.95) * Math.min(1.05, flare));
+    drawBurst(ctx, b, x, y, r * grow, null, (behind ? 0.3 : 0.95) * Math.min(1.05, flare));
   }
 
   if (!done) return;
@@ -377,6 +357,10 @@ function drawSkyline(ctx: Ctx, f: Frame) {
   const late = (from: number) => (f.calm ? 1 : clamp((since - from) / 0.5));
   const title = f.poster?.title ?? `${f.sample ? "A sample" : "My"} ${show.year} with AI`;
   say(ctx, f, title, end.title, u * 0.058, INK, { weight: 600, alpha: late(0.4) });
+  drawNeon(ctx, String(show.year + 1), f.w / 2, end.year, u * 0.4, PINK, f.fonts.tube, {
+    center: true,
+    pop: f.calm ? 1 : 1 + 0.25 * (1 - easeOut(since / 0.5)),
+  });
   const total =
     f.poster?.line ??
     `${formatInt(show.days)} ${show.days === 1 ? "day" : "days"}. ${formatInt(show.prompts)} ${show.prompts === 1 ? "prompt" : "prompts"}.`;
@@ -409,13 +393,10 @@ function drawWalk(ctx: Ctx, f: Frame) {
   const top = (f.top ?? 0) * (f.brand ? 1.4 : 0.5);
   const u = Math.min(w, h * 0.72);
   for (const b of bursts) {
-    if (!b.best) continue;
     const age = f.t - b.at;
     if (age < -0.34 || age > 1.5) continue;
-    // To the left and right in turn, clear of the number.
-    const turn = Math.floor(b.at) % 2 ? 1 : -1;
-    const x0 = w / 2 + turn * Math.min(w * 0.36, h * 0.52) * (0.85 + 0.3 * b.x);
-    const y0 = top + (0.15 + 0.6 * b.y) * (horizon * 0.66 - top);
+    const x0 = w / 2 + (b.x - 0.5) * Math.min(w * 0.94, h * 1.25);
+    const y0 = top + b.y * (horizon * 0.72 - top);
     if (age < 0) {
       // From the roof line of its building's side of the street.
       const side = b.lot % 2 ? 1 : -1;
@@ -428,7 +409,7 @@ function drawWalk(ctx: Ctx, f: Frame) {
     const near = 9 / (9 - PACE * age);
     const x = w / 2 + (x0 - w / 2) * near;
     const y = horizon + (y0 - horizon) * near;
-    drawBurst(ctx, b, x, y, u * (0.09 + 0.016 * b.level) * near, age);
+    drawBurst(ctx, b, x, y, u * (0.045 + 0.016 * b.level) * near, age);
   }
   if (!f.dry) drawWeather(ctx, { ...scene, t: 30 + f.t });
 }
@@ -439,7 +420,6 @@ export function drawFrame(ctx: Ctx, f: Frame) {
   ctx.lineCap = "butt";
   if (t >= COUNT || t <= -RUN_UP || f.calm) drawSkyline(ctx, f);
   else drawWalk(ctx, f);
-  drawSwarm(ctx, f);
   if (t >= 0 && t < COUNT) drawCount(ctx, f);
 
   // One wash of light, on the way out of the last gate.

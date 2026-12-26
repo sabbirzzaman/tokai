@@ -89,9 +89,6 @@ function mix(a: string, b: string, amount: number): string {
   }
   return out;
 }
-/** The neon of a moment in the year, 0 to 1: cyan in January, pink in December. */
-export const lightOf = (p: number) =>
-  p < 0.5 ? mix(CYAN, VIOLET, p * 2) : mix(VIOLET, PINK, p * 2 - 1);
 const alpha = (hex: string, a: number) => `rgba(${rgb(hex).join(",")},${a})`;
 
 export type Layout = {
@@ -120,7 +117,7 @@ export function layout(w: number, h: number, stage: number, lots: number): Layou
 }
 
 /** Left edge of a building, measured from the middle of the gate. */
-export const lotX = ({ half, gap, slot }: Layout, i: number) =>
+const lotX = ({ half, gap, slot }: Layout, i: number) =>
   i < half ? -gap / 2 - (half - i) * slot : gap / 2 + (i - half) * slot;
 const lotWide = (slot: number) => slot - (slot > 14 ? 4 : slot > 7 ? 2 : 1);
 
@@ -192,7 +189,7 @@ function look(i: number, count: number, height: number): Look {
   const p = i / Math.max(1, count - 1);
   return {
     body: mix("#0d0e20", "#191838", rnd(i, 4)),
-    neon: lightOf(p),
+    neon: p < 0.5 ? mix(CYAN, VIOLET, p * 2) : mix(VIOLET, PINK, p * 2 - 1),
     style: Math.floor(rnd(i, 3) * 3),
     bright: rnd(i, 5) < 0.4,
     mast: height > 0.6 && rnd(i, 6) < 0.35,
@@ -559,7 +556,7 @@ export function drawCity(ctx: Ctx, s: Scene) {
   for (const g of [...(s.march?.gates ?? [])].reverse()) {
     const away = g.z - at;
     // Fades as it passes overhead, where it would cross the numbers.
-    const shown = Math.min(clamp((11 - away) / 5), clamp((away - 1.35) / 0.55));
+    const shown = Math.min(clamp((11 - away) / 5), clamp((away - 1) / 0.6));
     if (shown <= 0) continue;
     // Same size as the gate outside: from one side of the street to the other.
     const size = (place.gate / f0) * GATE * (c.f / away);
