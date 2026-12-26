@@ -39,9 +39,11 @@ export function Summary({ value }: { value: AgentImport }) {
       </dl>
       <p className="mt-4 text-sm text-ink-soft">
         {formatShort(s.first)} to {formatShort(s.last)},{" "}
-        {value.records.every((r) => r.exact)
-          ? "exact token counts."
-          : "tokens estimated from text length."}
+        {!value.records.every((r) => r.exact)
+          ? "tokens estimated from text length."
+          : s.pricedDays < s.days
+            ? `with full token counts for ${formatInt(s.pricedDays)} of ${formatInt(s.days)} days. Claude Code deletes its detailed logs after a while.`
+            : "exact token counts."}
       </p>
     </div>
   );

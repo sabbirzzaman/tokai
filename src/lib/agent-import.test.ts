@@ -101,6 +101,7 @@ describe("planVerdict", () => {
     const year = periodValue(r.value.records, "year");
     assert.equal(year.dollars, 40); // the partial day's leftovers don't count
     assert.equal(year.coveredDays, 10);
+    assert.deepEqual(year.coveredSpan, ["2026-12-01", "2026-12-10"]);
     assert.equal(year.daysWithoutUsage, 2);
     assert.ok(Math.abs(year.planMonths - 10 / 30.44) < 1e-9);
   });

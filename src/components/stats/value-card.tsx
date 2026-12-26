@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { formatUsd, PLAN_PRESETS, PRICES_AS_OF } from "@/lib/pricing";
+import { formatShort } from "@/lib/dates";
 import { formatCompact, formatInt } from "@/lib/format";
 import type { PeriodStats } from "@/lib/stats";
 import { SAMPLE_PLAN, setPlan, usePlan } from "@/lib/store";
@@ -134,9 +135,7 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
         <p className="mt-5 max-w-lg text-lg leading-snug">{line}</p>
         {v.dollars > 0 && v.coveredDays !== null && (
           <p className="mt-3 max-w-lg leading-snug text-white/80">
-            This covers the {formatInt(v.coveredDays)} {v.coveredDays === 1 ? "day" : "days"} that
-            still {v.coveredDays === 1 ? "has" : "have"} token counts, and compares{" "}
-            {v.coveredDays === 1 ? "it" : "them"} with the same share of your plan.
+            {`This covers the ${formatInt(v.coveredDays)} ${v.coveredDays === 1 ? "day" : "days"} with full token counts${v.coveredSpan ? (v.coveredDays === 1 ? `, ${formatShort(v.coveredSpan[0])}` : `, between ${formatShort(v.coveredSpan[0])} and ${formatShort(v.coveredSpan[1])}`) : ""}. Your plan is counted for the same days only.`}
           </p>
         )}
         {verdict && verdict.better === "plan" && (
@@ -164,7 +163,7 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
           estimate, not a bill.
           {v.unpriced.length > 0 && ` Not priced: ${v.unpriced.join(", ")}.`}
           {v.daysWithoutUsage > 0 &&
-            ` ${formatInt(v.daysWithoutUsage)} active ${v.daysWithoutUsage === 1 ? "day has" : "days have"} no token counts and ${v.daysWithoutUsage === 1 ? "isn't" : "aren't"} priced, because Claude Code deletes its logs after a while.`}
+            ` ${formatInt(v.daysWithoutUsage)} active ${v.daysWithoutUsage === 1 ? "day has" : "days have"} no full token counts and ${v.daysWithoutUsage === 1 ? "isn't" : "aren't"} priced, because Claude Code deletes its logs after a while.`}
         </p>
       </div>
       <div className="self-center rounded-[24px] bg-ink/25 p-5 sm:p-6">

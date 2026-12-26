@@ -208,6 +208,8 @@ async function main() {
     for (const [model, u] of Object.entries(d.models)) {
       tokens += totalTokens(u);
       const c = usageCost(model, u);
+      // Leftover tokens from a mostly deleted day aren't a real total.
+      if (d.partial) continue;
       if (c === null) unpriced.add(model);
       else value += c;
     }
@@ -220,9 +222,7 @@ async function main() {
   );
   log(`  ${formatUsd(value)} at API list prices`);
   if (withTokens < active) {
-    log(
-      `  Tokens and dollars cover ${int.format(withTokens)} of those days. Claude Code deletes its`,
-    );
+    log(`  The dollars cover ${int.format(withTokens)} of those days. Claude Code deletes its`);
     log("  detailed logs after 30 days unless you raise cleanupPeriodDays in its settings.");
   }
   if (unpriced.size) log(`  (not priced: ${[...unpriced].join(", ")})`);

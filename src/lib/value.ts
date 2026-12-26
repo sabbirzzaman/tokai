@@ -45,6 +45,8 @@ export type PeriodValue = ApiValue & {
   planMonths: number;
   /** Days the dollars cover, when that's less than the period. Null when it's all of it. */
   coveredDays: number | null;
+  /** First and last of those days, YYYY-MM-DD. */
+  coveredSpan: [string, string] | null;
 };
 
 const MONTH_DAYS = 30.44;
@@ -55,13 +57,18 @@ const dayNumber = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / 86_40
  * count, since a plan is paid for on those too; a day that lost its tokens
  * ends the stretch.
  */
-function coverage(agentDays: DayRecord[]): { days: number; gaps: boolean } {
+function coverage(agentDays: DayRecord[]): {
+  days: number;
+  gaps: boolean;
+  span: [string, string] | null;
+} {
   const byDay = new Map<string, boolean>();
   for (const r of agentDays) {
     byDay.set(r.d, (byDay.get(r.d) ?? true) && Boolean(r.usage) && !r.partial);
   }
   let days = 0;
   let gaps = false;
+  let span: [string, string] | null = null;
   let start: number | null = null;
   let last = 0;
   const close = () => {
@@ -75,10 +82,11 @@ function coverage(agentDays: DayRecord[]): { days: number; gaps: boolean } {
       continue;
     }
     last = dayNumber(d);
+    span = [span ? span[0] : d, d];
     start ??= last;
   }
   close();
-  return { days, gaps };
+  return { days, gaps, span };
 }
 
 export function periodValue(inRange: DayRecord[], period: "week" | "month" | "year"): PeriodValue {
@@ -94,7 +102,13 @@ export function periodValue(inRange: DayRecord[], period: "week" | "month" | "ye
 
   const covered = coverage(inRange.filter((r) => r.exact && (r.prompts > 0 || r.usage)));
   if (covered.gaps) planMonths = Math.min(planMonths, covered.days / MONTH_DAYS);
-  return { ...v, daysWithoutUsage, planMonths, coveredDays: covered.gaps ? covered.days : null };
+  return {
+    ...v,
+    daysWithoutUsage,
+    planMonths,
+    coveredDays: covered.gaps ? covered.days : null,
+    coveredSpan: covered.gaps ? covered.span : null,
+  };
 }
 
 export type PlanVerdict = {

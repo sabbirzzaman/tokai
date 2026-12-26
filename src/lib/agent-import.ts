@@ -97,6 +97,8 @@ export type AgentImport = {
     last: string;
     /** Dollars at API list price, or null when the block has no per-model usage. */
     value: number | null;
+    /** Days the dollars cover. */
+    pricedDays: number;
   };
 };
 
@@ -194,6 +196,8 @@ export function parseAgentJson(json: unknown, expectedTool?: ToolId): ImportResu
 
 /** The numbers shown after an import, before anything is saved. */
 export function summarize(records: DayRecord[]): AgentImport["summary"] {
+  // Leftover tokens from a mostly deleted day aren't priced anywhere on the site.
+  const priced = records.filter((r) => r.usage && !r.partial);
   return {
     days: records.length,
     prompts: records.reduce((s, r) => s + r.prompts, 0),
@@ -201,6 +205,7 @@ export function summarize(records: DayRecord[]): AgentImport["summary"] {
     tokens: records.reduce((s, r) => s + r.tokens.input + r.tokens.output + r.tokens.cache, 0),
     first: records[0]?.d ?? "",
     last: records[records.length - 1]?.d ?? "",
-    value: records.some((r) => r.usage) ? apiValue(records).dollars : null,
+    value: priced.length ? apiValue(priced).dollars : null,
+    pricedDays: priced.length,
   };
 }
