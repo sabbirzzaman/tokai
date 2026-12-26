@@ -1,5 +1,7 @@
-import { RefreshCw, ShieldCheck } from "lucide-react";
+import { RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
+import Link from "next/link";
 import { CopyCommand } from "@/components/copy-command";
+import { ACCOUNTS_ON } from "@/lib/account-config";
 
 const WHAT_IT_DOES = [
   "Reads Claude Code's logs and prompt history in ~/.claude on your computer",
@@ -34,9 +36,9 @@ export function CliConnect() {
         <div className="flex gap-3 rounded-[4px] bg-mint/15 p-5 leading-relaxed">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
           <p>
-            <strong className="font-semibold">No upload, no account.</strong> The totals ride in the
-            part of the link after #, which browsers never send to a server. Message text, code and
-            file contents never go into the output.
+            <strong className="font-semibold">No upload, no account needed.</strong> The totals ride
+            in the part of the link after #, which browsers never send to a server. Message text,
+            code and file contents never go into the output.
           </p>
         </div>
         <div className="flex gap-3 rounded-[4px] border border-line bg-sheet p-5 leading-relaxed">
@@ -46,6 +48,22 @@ export function CliConnect() {
             update, and days you&apos;ve already imported are never counted twice.
           </p>
         </div>
+        {ACCOUNTS_ON && (
+          <div className="flex gap-3 rounded-[4px] border border-line bg-sheet p-5 leading-relaxed">
+            <Smartphone className="mt-0.5 size-5 shrink-0 text-neon" aria-hidden />
+            <p>
+              <strong className="font-semibold">
+                Want it on your phone, up to date by itself?
+              </strong>{" "}
+              Run <code className="font-mono text-[0.9em]">npx tokai-cli login</code> instead. It
+              counts once a day and sends the daily totals to your{" "}
+              <Link href="/account" className="text-neon underline-offset-4 hover:underline">
+                TokAi account
+              </Link>
+              .
+            </p>
+          </div>
+        )}
       </section>
     </div>
   );

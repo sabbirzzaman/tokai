@@ -54,6 +54,7 @@ async function connect(site: string): Promise<Rpc> {
       method: "POST",
       headers: { apikey: key, "content-type": "application/json" },
       body: JSON.stringify(args),
+      redirect: "error", // The key goes to this address and nowhere else.
     });
     if (!answer.ok) {
       const { message } = (await answer.json().catch(() => ({}))) as { message?: string };
@@ -110,10 +111,10 @@ export type Request = {
   /** Shown here and on that page, to compare. */
   code: string;
   /** Resolves once it's approved, or to null after ten minutes. */
-  approved: Promise<{ name: string } | null>;
+  approved: Promise<{ name: string; account?: string } | null>;
 };
 
-type Computer = { name: string; folders: boolean };
+type Computer = { name: string; folders: boolean; account?: string | null };
 
 /** Asks to connect this computer. The link holds the hash of the key, never the key. */
 export async function requestLink(site: string): Promise<Request> {
@@ -128,8 +129,10 @@ export async function requestLink(site: string): Promise<Request> {
       // One lost request shouldn't end the wait.
       const computer = await rpc<Computer | null>("computer_check", { key }).catch(() => null);
       if (!computer) continue;
-      updateState({ link: { site, key, name: computer.name }, sync: undefined });
-      return { name: computer.name };
+      const { name } = computer;
+      const account = computer.account?.replace(/[^\w-]/g, "") || undefined;
+      updateState({ link: { site, key, name, account }, sync: undefined });
+      return { name, account };
     }
     return null;
   };

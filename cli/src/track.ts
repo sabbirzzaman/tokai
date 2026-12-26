@@ -127,6 +127,8 @@ export async function printSync(): Promise<boolean> {
   return result === "synced";
 }
 
+const owner = (account?: string) => (account ? `@${account}'s account` : "your account");
+
 export async function login(version: string, site: string) {
   const configDir = process.env.CLAUDE_CONFIG_DIR;
   // Only looks for the folder, so nobody approves a computer that has no logs.
@@ -159,7 +161,8 @@ export async function login(version: string, site: string) {
   const approved = await request.approved;
   if (!approved) throw new Error("Nobody approved it within 10 minutes. Run login again.");
   log();
-  log(`  Connected as "${approved.name}".`);
+  log(`  Connected to ${owner(approved.account)}, as "${approved.name}".`);
+  if (approved.account) log("  Not your account? Run this right away: npx tokai-cli logout");
   await restore([TOOL]);
   if (!tracking && found) return track(version);
   if (found) saveDays(TOOL, (await readClaudeCode({ tz: localZone(), configDir })).days);
@@ -230,7 +233,7 @@ export function status() {
   }
   if (link) {
     log();
-    log(`  Connected to your account at ${link.site}, as "${link.name}".`);
+    log(`  Connected to ${owner(link.account)} at ${link.site}, as "${link.name}".`);
     if (sent?.ok) log(`  Last sent: ${when(sent.ok)}`);
     if (sent?.error) log(`  The last try failed: ${sent.error}`);
     if (!tracking) log("  With tracking off, totals are only sent when you run npx tokai-cli.");

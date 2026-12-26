@@ -2,7 +2,7 @@ import { Lock } from "lucide-react";
 import { GateArt } from "@/components/city/gate-art";
 import { SAMPLE_DAY } from "@/lib/sample-day";
 
-const STAYS = ["What you wrote", "What the AI replied", "Your code and files", "Your account"];
+const STAYS = ["What you wrote", "What the AI replied", "Your code and files", "Your Claude login"];
 
 /** Written out by hand-sized pieces, so it reads well at phone width. */
 function DayFile() {

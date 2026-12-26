@@ -221,7 +221,7 @@ function Countdown({ hash, own }: { hash: string; own: DayRecord[] }) {
                     : "Every beam of light is a day you used AI."
                   : hasOwn
                     ? "Every beam of light is a day they used AI."
-                    : "Works with Claude Code. One command on your computer, no account."}
+                    : "Works with Claude Code. One command on your computer, no account needed."}
             </p>
           )}
         </div>

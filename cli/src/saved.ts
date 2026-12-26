@@ -28,7 +28,7 @@ export type State = {
     configDir?: string;
   };
   /** The account this computer sends its totals to. `key` is a secret. */
-  link?: { site: string; key: string; name: string };
+  link?: { site: string; key: string; name: string; account?: string };
   /** The last try to send them, and the last one that worked. */
   sync?: { at: number; ok?: number; error?: string };
   /** This computer's scrambled ID. */

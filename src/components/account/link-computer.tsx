@@ -7,6 +7,7 @@ import { browser } from "react-dom";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAccount } from "@/lib/account";
 import { clearLinkRequest, linkCode, readLinkRequest, type LinkRequest } from "@/lib/link-request";
+import { errorCode } from "@/lib/sync-error";
 import { LogInButton } from "./log-in-button";
 
 function Screen({ title, children }: { title: string; children: ReactNode }) {
@@ -65,7 +66,7 @@ function Approve({
 }) {
   const [name, setName] = useState(request.name);
   const [folders, setFolders] = useState(true);
-  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "busy" | "failed" | "used">("idle");
   return (
     <Screen title="Connect this computer?">
       <p>
@@ -80,7 +81,7 @@ function Approve({
           setState("busy");
           import("@/lib/sync")
             .then((sync) => sync.linkComputer({ ...request, name: name.trim(), folders }))
-            .then(onDone, () => setState("failed"));
+            .then(onDone, (err) => setState(errorCode(err) === "23505" ? "used" : "failed"));
         }}
       >
         <label className="block text-ink">
@@ -111,6 +112,12 @@ function Approve({
           Once a day it sends its daily totals to your account: prompts, sessions, tokens, models
           and hours. Never messages, code or file contents.
         </p>
+        {state === "used" && (
+          <p role="alert" className="text-destructive">
+            Another account already approved this link. If that wasn&apos;t you, run{" "}
+            <code className="font-mono">npx tokai-cli logout</code>, then log in again.
+          </p>
+        )}
         {state === "failed" && (
           <p role="alert" className="text-destructive">
             That didn&apos;t work. Check your connection and try again, or run the command again.

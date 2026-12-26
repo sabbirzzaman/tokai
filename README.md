@@ -22,6 +22,8 @@ npx tokai-cli --json
 
 To count once a day in the background and keep tokens that Claude Code would delete, run `npx tokai-cli track`. The totals stay in `~/.tokai` on your computer.
 
+To see the same stats on your phone and other computers, run `npx tokai-cli login`. It connects that computer to a free TokAi account (you log in with GitHub) and sends its daily totals there once a day. This is optional.
+
 Run `npx tokai-cli --help` for all options. The `tokai` package on npm is a different project.
 
 ## What works today
@@ -36,10 +38,11 @@ Run `npx tokai-cli --help` for all options. The `tokai` package on npm is a diff
 
 - **Your chats stay on your computer.** The CLI reads Claude Code's logs in `~/.claude/projects` and its prompt history in `~/.claude/history.jsonl`, and outputs only daily numbers, model names and project folder names. It never outputs messages, code or file contents.
 - **The hand-off to the site isn't uploaded.** The totals travel in the part of the link after `#`, which browsers don't send to servers. The page reads it, then clears it from the address bar.
-- **Your stats are saved in your browser only.** There are no accounts and no analytics. You can delete everything from the stats page.
+- **Without an account, your stats are saved in your browser only.** You can delete everything from the stats page. There are no analytics.
+- **With an account, only daily totals are uploaded:** prompts, sessions, tokens, models, hours and, unless you turn them off, folder names. The database rejects anything else. The account also holds your GitHub name, username, user ID, picture link and email address, and when and from where you logged in. You can see and delete all of it on your account page. [Everything we keep](https://usetokai.vercel.app/privacy).
 - **The share card is drawn in your browser too.** It has numbers only, never project names, and nothing is uploaded to make it.
 
-To check this yourself, start with [`cli/src/claude-code.ts`](cli/src/claude-code.ts) and [`cli/src/history.ts`](cli/src/history.ts) (what is counted), [`cli/src/index.ts`](cli/src/index.ts) (what is read and passed on) and [`src/lib/card.ts`](src/lib/card.ts) (what a share card contains).
+To check this yourself, start with [`cli/src/claude-code.ts`](cli/src/claude-code.ts) and [`cli/src/history.ts`](cli/src/history.ts) (what is counted), [`cli/src/index.ts`](cli/src/index.ts) (what is read and passed on), [`cli/src/account.ts`](cli/src/account.ts) and [`supabase/migrations`](supabase/migrations) (what an account gets) and [`src/lib/card.ts`](src/lib/card.ts) (what a share card contains).
 
 ## About the numbers
 

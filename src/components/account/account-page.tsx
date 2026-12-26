@@ -41,6 +41,12 @@ function LoggedOut({ deleted }: { deleted: boolean }) {
             Your name, username, profile picture and email address. TokAi can&apos;t see your code
             or your private repositories, and can&apos;t change anything on GitHub.
           </p>
+          <Link
+            href="/privacy"
+            className="mt-4 inline-block text-neon underline-offset-4 hover:underline"
+          >
+            Everything we keep, and why
+          </Link>
         </section>
       )}
     </div>
@@ -52,7 +58,10 @@ function Stored({ account }: { account: Account }) {
   const folders = computers.some((c) => c.folders);
   const rows: [string, string][] = [
     ["Name", account.name],
-    ["GitHub username", account.username || "None"],
+    [
+      "GitHub username",
+      account.username ? `${account.username}, with your GitHub user ID` : "None",
+    ],
     ["Email address", account.email || "None"],
     ["Profile picture", account.picture ? "A link to your picture on GitHub" : "None"],
     ["Account made", new Date(account.since).toLocaleDateString("en-US", { dateStyle: "long" })],

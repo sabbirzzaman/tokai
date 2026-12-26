@@ -13,11 +13,11 @@ import { NeonSign } from "@/components/neon-sign";
 import { SampleButton } from "@/components/sample-button";
 import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
+import { ACCOUNTS_ON } from "@/lib/account-config";
 import { CLI_COMMAND } from "@/lib/agent-prompt";
+import { REPO } from "@/lib/brand";
 import { COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
 import { cn } from "@/lib/utils";
-
-const REPO = "https://github.com/sabbirzzaman/tokai";
 
 const STEPS = [
   {
@@ -57,8 +57,16 @@ const FAQ = [
   },
   {
     q: "Where does my data go?",
-    a: "It stays on your device. Your browser keeps the daily totals and discards the rest, and you can delete everything from the stats page at any time. The one exception is the share card: when you open the share screen, the numbers on the card go to our server to draw the image. Your chats and project names never do.",
+    a: `It stays on your device. Your browser keeps the daily totals, and you can delete them from the stats page at any time. Share cards and videos are made in your browser too.${ACCOUNTS_ON ? " Only if you make an account and connect a computer are its daily totals stored on our server." : ""}`,
   },
+  ...(ACCOUNTS_ON
+    ? [
+        {
+          q: "Do I need an account?",
+          a: "No, everything works without one. An account is for seeing the same stats on all your devices: run npx tokai-cli login once, and that computer sends its daily totals once a day. You log in with GitHub, can leave folder names out, and can delete all of it on your account page.",
+        },
+      ]
+    : []),
 ];
 
 function Command() {
@@ -193,7 +201,15 @@ export default async function Home() {
             </div>
             <p className="mx-auto mt-14 max-w-2xl text-center text-lg leading-relaxed text-ink-soft">
               Model and folder names are the only words in there, and it&apos;s all kept in your
-              browser, not on a server. Don&apos;t take our word for it:{" "}
+              browser, not on a server
+              {ACCOUNTS_ON && ", unless you make an account to see it on all your devices"}. Read{" "}
+              <Link
+                href="/privacy"
+                className="text-neon underline underline-offset-4 hover:text-ink"
+              >
+                what we keep
+              </Link>
+              , or don&apos;t take our word for it:{" "}
               <a href={REPO} className="text-neon underline underline-offset-4 hover:text-ink">
                 read the code
               </a>
@@ -256,7 +272,10 @@ export default async function Home() {
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-4 px-5 py-8 text-sm text-ink-soft sm:px-8">
           <Logo />
           <p>Counts how you use AI. Never reads what you said.</p>
-          <a href={REPO} className="py-2 hover:text-ink sm:ml-auto">
+          <Link href="/privacy" className="py-2 hover:text-ink sm:ml-auto">
+            Privacy
+          </Link>
+          <a href={REPO} className="py-2 hover:text-ink">
             Code on GitHub
           </a>
         </div>
