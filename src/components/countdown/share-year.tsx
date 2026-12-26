@@ -5,8 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { renderSVG } from "uqr";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { END } from "@/lib/countdown/draw";
-import { renderStill, renderVideo, videoType, type Size } from "@/lib/countdown/render";
+import {
+  renderStill,
+  renderVideo,
+  VIDEO_SECONDS,
+  videoType,
+  type Size,
+} from "@/lib/countdown/render";
 import { encodeShow, type Show } from "@/lib/countdown/show";
 import { formatInt } from "@/lib/format";
 import { COUNTDOWN_PATH } from "@/lib/season";
@@ -106,7 +111,6 @@ export function ShareYear({
     }
   }
 
-  const total = END + 1;
   return (
     <Dialog
       open={open}
@@ -117,7 +121,7 @@ export function ShareYear({
     >
       <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto rounded-[8px] bg-sheet p-0 sm:max-w-3xl">
         <div className="grid sm:grid-cols-[1fr_1.15fr]">
-          <div className="flex items-center justify-center bg-paper p-6 sm:rounded-l-[8px]">
+          <div className="flex items-center justify-center bg-night p-6 sm:rounded-l-[8px]">
             <div
               className={cn(
                 "w-full overflow-hidden rounded-[4px]",
@@ -140,15 +144,13 @@ export function ShareYear({
 
             <fieldset disabled={busy}>
               <legend className="sr-only">Format</legend>
-              <div className="inline-flex rounded-full bg-wash p-1">
+              <div className="inline-flex rounded-[4px] bg-wash p-1">
                 {FORMATS.filter((f) => f.value !== "video" || canVideo).map((f) => (
                   <label
                     key={f.value}
                     className={cn(
                       "relative flex h-11 cursor-pointer items-center rounded-[4px] px-5 text-[15px] font-medium has-focus-visible:outline-3 has-focus-visible:outline-neon",
-                      format === f.value
-                        ? "bg-sheet shadow-[0_1px_2px_rgba(25,21,65,0.15)]"
-                        : "text-ink-soft",
+                      format === f.value ? "bg-neon text-night" : "text-ink-soft hover:text-ink",
                     )}
                   >
                     <input
@@ -187,8 +189,8 @@ export function ShareYear({
                 </Button>
                 <p className="mt-2 text-sm text-ink-soft" aria-live="polite">
                   {busy
-                    ? `Recording, ${Math.floor(seconds)} of ${total} seconds. Keep this tab in view.`
-                    : `It records in real time, so it takes ${total} seconds.`}
+                    ? `Recording, ${Math.floor(seconds)} of ${VIDEO_SECONDS} seconds. Keep this tab in view.`
+                    : `It records in real time, so it takes ${VIDEO_SECONDS} seconds.`}
                 </p>
               </div>
             ) : (

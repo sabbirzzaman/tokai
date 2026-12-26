@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTokAi } from "@/lib/store";
 
@@ -16,9 +17,11 @@ const colorFor = (label: string) =>
 export function CursorTag() {
   const { own } = useTokAi();
   const ref = useRef<HTMLDivElement>(null);
-  const [section, setSection] = useState<string | null>(null);
+  const path = usePathname();
+  // The page is kept with it: a new page can open under a mouse that stays still.
+  const [spot, setSpot] = useState<{ path: string; section: string } | null>(null);
   const [personality, setPersonality] = useState<string | null>(null);
-  const label = section === null ? null : personality || section || null;
+  const label = spot?.path === path ? personality || spot.section || null : null;
 
   useEffect(() => {
     let live = true;
@@ -68,10 +71,16 @@ export function CursorTag() {
       const off = at?.closest(
         "[data-cursor-off], input:not([type=radio]):not([type=checkbox]), textarea",
       );
-      setSection(off ? null : (at?.closest("[data-cursor]")?.getAttribute("data-cursor") ?? ""));
+      const section = at?.closest("[data-cursor]")?.getAttribute("data-cursor") ?? "";
+      const { pathname } = window.location;
+      setSpot((was) => {
+        if (off) return null;
+        const same = was?.section === section && was.path === pathname;
+        return same ? was : { path: pathname, section };
+      });
       if (!raf) raf = requestAnimationFrame(step);
     };
-    const leave = () => setSection(null);
+    const leave = () => setSpot(null);
     window.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
     return () => {

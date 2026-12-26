@@ -31,8 +31,14 @@ export type Scene = {
   t: number;
   /** Seconds since the person walked in, or null while outside. */
   inside: number | null;
+  /** Raises the street by this much, to keep the bottom clear. */
+  lift?: number;
   /** 0 to 1, how brightly the gate glows. */
   invite?: number;
+  /** How far each building is lit, 0 to 1. Above 1 is a flash. All lit without it. */
+  light?: (lot: number) => number;
+  /** The countdown's walk: where the camera is, and a gate for every second. */
+  march?: { at: number; gates: { z: number; label: string }[] };
   /** Font family for the signs. */
   family: string;
 };
@@ -43,6 +49,8 @@ export const APPROACH = 1.1;
 export const WALK = 5.6;
 
 const NIGHT = "#07070f";
+/** Neon that is switched off. */
+const DARK = "#22243f";
 const HAZE = "#2b1240";
 const CYAN = "#35dcff";
 const VIOLET = "#8a7cff";
@@ -352,9 +360,17 @@ function board(ctx: Ctx, c: Camera, text: string, z: number, color: string, fami
 }
 
 /** The logo's gate, lit up. `foot` is the ground it stands on. */
-function gate(ctx: Ctx, cx: number, foot: number, height: number, sign: string, family: string) {
+function gate(
+  ctx: Ctx,
+  cx: number,
+  foot: number,
+  height: number,
+  sign: string,
+  family: string,
+  light = 0.4,
+) {
   const u = height / 25;
-  glow(ctx, cx, foot - 8 * u, 24 * u, PINK, 0.4);
+  glow(ctx, cx, foot - 8 * u, 24 * u, PINK, light);
   ctx.save();
   ctx.translate(cx, foot);
   ctx.scale(u, -u);
@@ -396,11 +412,15 @@ function gate(ctx: Ctx, cx: number, foot: number, height: number, sign: string, 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#ffd9ea";
-  ctx.fillText(sign, cx, foot - 16.55 * u);
+  ctx.fillText(sign, cx, foot - 16.55 * u, 9 * u);
 }
 
 /** Avenue length up to the last building, whatever the number of lots. */
-const LENGTH = 23;
+export const LENGTH = 24;
+/** Open street before the countdown's first building, so each month is seen coming. */
+export const LEAD = 2.4;
+/** Where the end of the street is during the countdown, from the top. */
+export const MARCH_HORIZON = 0.62;
 /** How far away the gate stands. */
 const GATE = 0.84;
 /** How far the walk goes: it stops in front of the sign at the end. */
@@ -420,15 +440,17 @@ export function drawCity(ctx: Ctx, s: Scene) {
   const { w, h, city, family } = s;
   const t = Math.max(0, s.t);
   const count = city.lots.length;
-  const place = layout(w, h, s.stage, count);
+  const place = layout(w, h - (s.lift ?? 0), s.stage, count);
   const inside = s.inside ?? 0;
-  const at = s.inside === null ? 0 : walked(inside);
+  const at = s.march?.at ?? (s.inside === null ? 0 : walked(inside));
   const turn = smooth((inside - 0.2) / 1.5);
   const f0 = place.gap / 2;
   const cx = w / 2;
   const view = Math.min(h, s.view ?? h);
-  const f = lerp(f0, Math.min(Math.max(w * 0.42, view * 0.28), view * 0.76), turn);
-  const horizon = lerp(place.ground - EYE * f0, view * 0.54, turn);
+  // The countdown looks up more, and wider, to leave sky for the numbers.
+  const widest = view * (s.march ? 0.42 : 0.76);
+  const f = lerp(f0, Math.min(Math.max(w * 0.42, view * 0.28), widest), turn);
+  const horizon = lerp(place.ground - EYE * f0, view * (s.march ? MARCH_HORIZON : 0.54), turn);
   const c: Camera = { cx, horizon, f, at };
   const outside = at < 0.97;
   const zoom = f / f0 / Math.max(0.03, 1 - at);
@@ -439,7 +461,13 @@ export function drawCity(ctx: Ctx, s: Scene) {
   ctx.fillRect(0, 0, w, h);
   sky(ctx, w, outside ? Math.min(h, line) : horizon);
 
-  const looks = city.lots.map((lot, i) => look(i, count, lot.height));
+  const looks = city.lots.map((lot, i) => {
+    const l = look(i, count, lot.height);
+    const on = s.light?.(i) ?? 1;
+    if (on > 1) l.neon = mix(l.neon, "#ffffff", on - 1);
+    else if (on < 1) l.neon = mix(DARK, l.neon, on);
+    return l;
+  });
   const height = (lot: Lot, i: number) => {
     const p = clamp((t / RISE - (i / count) * 0.55) / 0.45);
     return lot.height * (1 - (1 - p) ** 3);
@@ -460,10 +488,12 @@ export function drawCity(ctx: Ctx, s: Scene) {
   const pitch = LENGTH / rows;
   const deep = pitch * 0.92;
   // Towers on the avenue stand taller than they look from outside.
-  const tall = Math.max(2.4, (place.tall / f0) * 1.2);
+  // The countdown needs more sky, for the fireworks.
+  const tall = s.march ? 1.9 : Math.max(2.4, (place.tall / f0) * 1.2);
+  const first = 1 + (s.march ? LEAD : 0);
   const avenue = (up: 1 | -1, until: number) => {
     for (let r = rows - 1; r >= 0; r--) {
-      const z = 1 + r * pitch;
+      const z = first + r * pitch;
       if (z + deep - at <= NEAR) break;
       if (z - at > until) continue;
       for (const side of [-1, 1]) {
@@ -485,7 +515,8 @@ export function drawCity(ctx: Ctx, s: Scene) {
 
   glow(ctx, cx, horizon, f * 0.75, PINK, 0.6);
   const last = c.f / (END + 2.2 - at);
-  if (last > 14) {
+  // The countdown has its own last gate.
+  if (last > 14 && !s.march) {
     ctx.font = `700 ${last * 1.02}px ${family}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
@@ -495,7 +526,7 @@ export function drawCity(ctx: Ctx, s: Scene) {
   }
   avenue(1, Infinity);
 
-  const signs = [...city.signs].reverse();
+  const signs = s.march ? [] : [...city.signs].reverse();
   for (const { lot, label } of signs) {
     const z = 1 + Math.floor(lot / 2) * pitch;
     const away = z - at;
@@ -520,6 +551,18 @@ export function drawCity(ctx: Ctx, s: Scene) {
     ctx.lineTo(cx + b * 0.014, horizon + EYE * b);
     ctx.lineTo(cx + a * 0.014, horizon + EYE * a);
     ctx.fill();
+  }
+
+  for (const g of [...(s.march?.gates ?? [])].reverse()) {
+    const away = g.z - at;
+    // Fades as it passes overhead, where it would cross the numbers.
+    const shown = Math.min(clamp((11 - away) / 5), clamp((away - 1) / 0.6));
+    if (shown <= 0) continue;
+    // Same size as the gate outside: from one side of the street to the other.
+    const size = (place.gate / f0) * GATE * (c.f / away);
+    ctx.globalAlpha = shown;
+    gate(ctx, cx, horizon + (EYE * c.f) / away, size, g.label, family, 0.12);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 
@@ -556,7 +599,7 @@ export function drawCity(ctx: Ctx, s: Scene) {
     });
     ctx.restore();
 
-    const wet = ctx.createLinearGradient(0, line, 0, h);
+    const wet = ctx.createLinearGradient(0, line, 0, h - (s.lift ?? 0));
     wet.addColorStop(0, "rgba(7,7,15,0.15)");
     wet.addColorStop(0.7, "rgba(7,7,15,0.92)");
     wet.addColorStop(1, NIGHT);
@@ -647,7 +690,7 @@ export function drawWeather(ctx: Ctx, s: Scene) {
   const { w, h } = s;
   const t = Math.max(0, s.t);
   if (s.inside === null) {
-    const { ground, gate: high } = layout(w, h, s.stage, s.city.lots.length);
+    const { ground, gate: high } = layout(w, h - (s.lift ?? 0), s.stage, s.city.lots.length);
     glow(ctx, w / 2, ground - high * 0.35, high * 1.1, PINK, 0.4 * (s.invite ?? 0));
     // A little air traffic, above the roofs.
     for (let i = 0; i < 6; i++) {

@@ -29,8 +29,9 @@ function Picture({ year }: { year: number }) {
     let family = "sans-serif";
     let live = true;
     const draw = () => {
-      if (!live) return;
       const { clientWidth: w, clientHeight: h } = canvas;
+      // Nothing to draw on while the page is hidden.
+      if (!live || !w || !h) return;
       const scale = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);

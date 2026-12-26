@@ -73,6 +73,6 @@ Contributions are welcome, especially readers for other AI tools. Please check t
 
 ## License
 
-[MIT](LICENSE). The bundled Bricolage Grotesque font has its own license, the [SIL Open Font License](assets/fonts/OFL-LICENSE.txt).
+[MIT](LICENSE).
 
 TokAi is an independent project, not affiliated with Anthropic, OpenAI or any other AI company.

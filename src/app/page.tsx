@@ -107,7 +107,7 @@ function SeasonHero() {
       </h1>
       <p className={LEAD}>
         Every week you used Claude Code is a building. The busier the week, the taller it gets. Go
-        through the gate and walk your year to {COUNTDOWN_YEAR + 1}.
+        through the gate and count your year down to {COUNTDOWN_YEAR + 1}.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-4">
         <Link
@@ -137,7 +137,7 @@ export default async function Home() {
   return (
     <>
       <main className="flex-1">
-        <CityHero year={year}>
+        <CityHero year={year} countdown={season}>
           <SiteHeader />
           {season ? <SeasonHero /> : <Hero />}
         </CityHero>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SITE } from "@/lib/brand";
 import { Chakra_Petch, JetBrains_Mono, Tilt_Neon } from "next/font/google";
 import { CursorTag } from "@/components/cursor-tag";
 import "./globals.css";
@@ -20,6 +21,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(`https://${SITE}`),
   title: {
     default: "TokAi: is your AI plan worth it?",
     template: "%s – TokAi",

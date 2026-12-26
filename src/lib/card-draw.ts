@@ -1,4 +1,5 @@
-import { ROOF, SITE, WORDMARK } from "./brand";
+import { SITE } from "./brand";
+import { drawLogo, drawNeon } from "./canvas-art";
 import { CARD_FORMATS, CARD_LIGHTS, type CardData, type CardFormat, type CardLight } from "./card";
 import { drawCity, drawWeather, type Scene } from "./city/draw";
 import type { PeriodCity } from "./city/period";
@@ -30,75 +31,6 @@ function fit(ctx: Ctx, s: string, size: number, weight: number, family: string, 
   return fitted;
 }
 
-/** Letters as lit glass tubes: a white-hot core, colored glass, light in the air. */
-function neon(
-  ctx: Ctx,
-  s: string,
-  x: number,
-  y: number,
-  size: number,
-  color: string,
-  tube: string,
-) {
-  const font = `400 ${size}px ${tube}`;
-  ctx.font = font;
-  const edge = size * 0.4;
-  const wide = ctx.measureText(s).width + edge * 2;
-  const glass = document.createElement("canvas");
-  glass.width = Math.ceil(wide * SCALE);
-  glass.height = Math.ceil(size * 2 * SCALE);
-  const g = glass.getContext("2d");
-  if (!g) return;
-  g.scale(SCALE, SCALE);
-  g.font = font;
-  g.fillStyle = "#fff3f9";
-  g.fillText(s, edge, size * 1.4);
-  // Color the letters inward from their edges, softer toward the middle.
-  g.globalCompositeOperation = "source-atop";
-  g.strokeStyle = color;
-  g.lineJoin = "round";
-  for (const [width, alpha] of [
-    [0.078, 0.3],
-    [0.064, 0.4],
-    [0.05, 0.6],
-    [0.036, 1],
-  ]) {
-    g.globalAlpha = alpha;
-    g.lineWidth = size * width;
-    g.strokeText(s, edge, size * 1.4);
-  }
-
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.shadowColor = color;
-  for (const [blur, alpha] of [
-    [0.36, 0.55],
-    [0.1, 0.8],
-  ]) {
-    ctx.globalAlpha = alpha;
-    ctx.shadowBlur = size * blur * SCALE;
-    ctx.fillText(s, x, y);
-  }
-  ctx.restore();
-  ctx.drawImage(glass, x - edge, y - size * 1.4, glass.width / SCALE, glass.height / SCALE);
-}
-
-function logo(ctx: Ctx, x: number, y: number, height: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(height / 64, height / 64);
-  ctx.fillStyle = "#6E8BFF";
-  ctx.fill(new Path2D(ROOF));
-  ctx.fillStyle = "#F26A1B";
-  ctx.fillRect(11, 28, 42, 6);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(16, 19, 8, 40);
-  ctx.fillRect(40, 19, 8, 40);
-  ctx.translate(77, 50);
-  ctx.fill(new Path2D(WORDMARK));
-  ctx.restore();
-}
-
 /** A plate with two cut corners, like the buttons. */
 function plate(ctx: Ctx, x: number, y: number, w: number, h: number, color: string) {
   const c = h * 0.26;
@@ -128,7 +60,7 @@ function words(ctx: Ctx, d: CardData, format: CardFormat, light: string, f: Font
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
 
-  logo(ctx, PAD, y, 30);
+  drawLogo(ctx, PAD, y, 30);
   ctx.font = `600 15px ${f.text}`;
   const corner = d.sample ? "Sample data" : SITE;
   const wide = ctx.measureText(corner).width;
@@ -145,7 +77,7 @@ function words(ctx: Ctx, d: CardData, format: CardFormat, light: string, f: Font
 
   const size = fit(ctx, d.sign, story ? 168 : 138, 400, f.tube, room - 8);
   y += (story ? 38 : 26) + size * 0.76;
-  neon(ctx, d.sign, PAD - size * 0.03, y, size, light, f.tube);
+  drawNeon(ctx, d.sign, PAD - size * 0.03, y, size, light, f.tube);
   y += story ? 48 : 42;
   say(d.about, PAD, y, 21, 500, INK);
   if (d.multiple) {

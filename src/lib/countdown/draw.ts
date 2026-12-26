@@ -1,43 +1,79 @@
-import { ROOF, SITE, WORDMARK } from "../brand";
+import { SITE } from "../brand";
+import { drawLogo, drawNeon } from "../canvas-art";
+import { buildCity } from "../city/city";
+import {
+  APPROACH,
+  drawCity,
+  drawWeather,
+  layout,
+  LEAD,
+  LENGTH,
+  MARCH_HORIZON,
+  RISE,
+  type Scene,
+} from "../city/draw";
 import { formatInt } from "../format";
-import { beats, type Show } from "./show";
+import { beats, type Beat, type Show } from "./show";
 
 /**
  * Draws one frame of the countdown. The player, the still image and the video
  * all go through here, so they always match. Same inputs, same picture.
  *
- * 0 to 12 s: one month (or week) a second. Each active day launches a rocket
- * that bursts, bigger on busier days. From 12 s the new year appears, every
- * day lights up once more and stays, and the picture settles by END.
+ * Before 0 you stand at the gate of a dark city. From 0 to 12 s you walk
+ * through it, one gate a second. The buildings of that month (or week) light
+ * up, and every active day goes off as a firework. At 12 s you come out, and
+ * the whole skyline is lit under the new year. The picture settles by END.
+ *
+ * Sizes are CSS pixels: scale the context first for dense screens.
  */
 
 export const COUNT = 12;
 export const END = 16;
+/** Seconds before the count when the walk to the gate begins. */
+export const RUN_UP = APPROACH;
 
-const COLORS = ["#FFC83D", "#FF4D8D", "#2BD99F", "#8F80FF", "#FFFFFF"];
+const PINK = "#ff2b84";
+const INK = "#eef0fb";
+const SOFT = "#c3c7e2";
+const SUN = "#ffc83d";
+const NIGHT = "#07070f";
+const COLORS = ["#35dcff", "#ff4a9b", "#ffc83d", "#9a8cff", "#ffffff", "#ff8a4c"];
+
+export type Fonts = { text: string; tube: string };
 
 export type Frame = {
   w: number;
   h: number;
-  /** Seconds since the start. Negative is an empty sky; END or more is the poster. */
+  /** Seconds since the count began. END or more is the poster. */
   t: number;
   show: Show;
-  /** CSS font family for all text. */
-  family: string;
-  /** Pixels at the bottom to keep clear for buttons. */
+  fonts: Fonts;
+  /** Space at the top to keep clear, and at the bottom for buttons. */
+  top?: number;
   inset?: number;
+  /** Adds the logo and address, for images that leave the site. */
+  brand?: boolean;
   sample?: boolean;
+  /** Words for a picture that isn't about one person, such as `src/app/2026/opengraph-image.jpg`. */
+  poster?: { title: string; line: string };
+  /** Stays outside the gate: nothing moves, the city just lights up. */
+  calm?: boolean;
+  /** Leaves out the rain and traffic, for a picture that `drawRest` goes over. */
+  dry?: boolean;
 };
 
-type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Ctx = CanvasRenderingContext2D;
 
 type Burst = {
-  /** When it goes off during the count, and again in the finale. */
+  /** When it goes off during the count, and again over the skyline. */
   at: number;
   again: number;
+  /** Where in the sky, 0 to 1. */
   x: number;
   y: number;
   level: number;
+  /** The building it's launched from. */
+  lot: number;
   color: string;
   color2: string;
   seed: number;
@@ -52,12 +88,27 @@ function rnd(i: number, salt: number): number {
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 const easeOut = (p: number) => 1 - Math.pow(1 - clamp(p), 3);
 
-const cache = new WeakMap<Show, { bursts: Burst[]; beats: ReturnType<typeof beats> }>();
+/** Avenue covered in a second, which is also the distance between two gates. */
+const PACE = LENGTH / COUNT;
 
-function plan(show: Show) {
-  const hit = cache.get(show);
-  if (hit) return hit;
+/** How far down the avenue the camera is at a moment of the count. */
+export function camera(t: number): number {
+  if (t <= 0) return Math.max(0, 1 + t / RUN_UP) ** 2.2;
+  // Speeds up in the last second, to leave the last gate exactly on zero.
+  return 1 + PACE * Math.min(t, COUNT) + LEAD * clamp(t - (COUNT - 1)) ** 2;
+}
+
+function makePlan(show: Show) {
+  const city = buildCity(show);
   const list = beats(show);
+
+  // The buildings of a second come on one after the other, just before their fireworks.
+  const lightAt = city.lots.map(() => 0);
+  for (let b = 0; b < COUNT; b++) {
+    const mine = city.lots.flatMap((lot, i) => (lot.beat === b ? [i] : []));
+    mine.forEach((i, k) => (lightAt[i] = b + (0.65 * k) / mine.length));
+  }
+
   const bursts: Burst[] = [];
   list.forEach((beat, i) => {
     let k = 0;
@@ -65,270 +116,334 @@ function plan(show: Show) {
       const level = show.levels[day];
       if (!level) continue;
       const c = Math.floor(rnd(day, 1) * COLORS.length);
-      // Neighbouring days land apart: step across the sky by the golden ratio.
-      const across = (bursts.length * 0.618034 + rnd(day, 2) * 0.12) % 1;
       bursts.push({
-        at: i + 0.3 + (0.6 * k) / Math.max(1, beat.active - 1 || 1),
-        again: COUNT + 0.1 + rnd(day, 3) * 1.5,
-        x: 0.08 + across * 0.84,
-        y: 0.06 + rnd(day, 4) * 0.94,
+        at: i + 0.3 + (0.6 * k) / Math.max(1, beat.active - 1),
+        again: COUNT + 0.15 + rnd(day, 3) * 1.6,
+        // Fixed steps that never bunch up, so neighbouring days land apart.
+        x: (0.5 + bursts.length * 0.754878 + rnd(day, 2) * 0.16) % 1,
+        y: (0.5 + bursts.length * 0.56984 + rnd(day, 4) * 0.16) % 1,
         level,
+        lot: city.lots.findIndex((lot) => day >= lot.from && day < lot.to),
         color: COLORS[c],
-        color2: COLORS[(c + 1 + Math.floor(rnd(day, 5) * 3)) % COLORS.length],
+        color2: COLORS[(c + 1 + Math.floor(rnd(day, 5) * 4)) % COLORS.length],
         seed: day,
       });
       k++;
     }
   });
-  const out = { bursts, beats: list };
-  cache.set(show, out);
-  return out;
+
+  const name = (b: Beat) =>
+    show.mode === "months" ? b.caption.slice(0, 3) : b.caption.replace("Week of ", "");
+  const gates = [
+    ...list.map((b, i) => ({ z: 1 + LEAD + PACE * i, label: name(b) })),
+    { z: 1 + LEAD + LENGTH, label: String(show.year + 1) },
+  ];
+  return { city, beats: list, bursts, lightAt, gates };
 }
 
-/** A firework made of pen strokes. `age` null draws it frozen, fully open. */
-function drawBurst(ctx: Ctx, b: Burst, x: number, y: number, r: number, age: number | null) {
-  const rays = 7 + b.level * 2;
-  const open = age === null ? 1 : easeOut(age / 0.55);
-  const fade = age === null ? 0.9 : clamp(1 - Math.pow(age / 1.5, 2));
-  if (fade <= 0) return;
-  const fall = age === null ? 0 : r * 0.22 * age * age;
-  const from = age === null ? 0.38 : 0.12 + 0.7 * easeOut(age / 1.3);
+const cache = new WeakMap<Show, ReturnType<typeof makePlan>>();
+
+export function plan(show: Show) {
+  const made = cache.get(show) ?? makePlan(show);
+  cache.set(show, made);
+  return made;
+}
+
+/** A firework: streaks of light with bright tips. `age` null draws it fully open and still. */
+function drawBurst(
+  ctx: Ctx,
+  b: Burst,
+  x: number,
+  y: number,
+  r: number,
+  age: number | null,
+  strength = 1,
+) {
+  const rays = 8 + b.level * 2;
+  const open = age === null ? 1 : easeOut(age / 0.5);
+  const fade = strength * (age === null ? 0.9 : clamp(1 - (age / 1.5) ** 2));
+  if (fade <= 0 || r < 1) return;
+  const fall = age === null ? 0 : r * 0.2 * age * age;
+  const from = age === null ? 0.42 : 0.1 + 0.72 * easeOut(age / 1.2);
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  // Its light on the air around it, strongest as it goes off.
+  const light = fade * (age === null ? 0.1 : 0.1 + 0.4 * clamp(1 - age / 0.35));
+  const air = ctx.createRadialGradient(x, y, 0, x, y, r * 1.5);
+  air.addColorStop(0, b.color);
+  air.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.globalAlpha = light;
+  ctx.fillStyle = air;
+  ctx.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3);
+
   ctx.globalAlpha = fade;
-  ctx.lineWidth = Math.max(1, r * 0.055);
+  ctx.lineCap = "round";
+  const dot = Math.max(0.5, r * 0.018);
+  ctx.lineWidth = Math.max(0.7, r * 0.024);
   for (const second of [false, true]) {
     ctx.strokeStyle = second ? b.color2 : b.color;
     ctx.beginPath();
     for (let i = 0; i < rays; i++) {
       if ((i % 3 === 0) !== second) continue;
       const a = ((i + rnd(b.seed + i, 6) * 0.5) / rays) * Math.PI * 2;
-      const len = r * open * (0.78 + rnd(b.seed + i, 7) * 0.34);
+      const len = r * open * (0.76 + rnd(b.seed + i, 7) * 0.32);
       const inner = Math.min(from, 0.94) * len;
-      ctx.moveTo(x + Math.cos(a) * inner, y + Math.sin(a) * inner + fall);
+      ctx.moveTo(x + Math.cos(a) * inner, y + Math.sin(a) * inner + fall * 0.7);
       ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len + fall);
     }
     ctx.stroke();
   }
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  for (let i = 0; i < rays; i++) {
+    const a = ((i + rnd(b.seed + i, 6) * 0.5) / rays) * Math.PI * 2;
+    const len = r * open * (0.76 + rnd(b.seed + i, 7) * 0.32);
+    const [px, py] = [x + Math.cos(a) * len, y + Math.sin(a) * len + fall];
+    ctx.moveTo(px + dot, py);
+    ctx.arc(px, py, dot, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.restore();
 }
 
-function setFont(ctx: Ctx, family: string, size: number, weight: number) {
-  ctx.font = `${weight} ${size}px ${family}`;
-  // Bricolage's condensed width, where the browser supports it on canvas.
-  if ("fontStretch" in ctx) ctx.fontStretch = weight >= 800 ? "condensed" : "normal";
+/** A rocket on its way from a roof. `k` is how far it has come, 0 to 1. */
+function drawRocket(ctx: Ctx, from: [number, number], to: [number, number], k: number) {
+  const p = easeOut(k);
+  const q = Math.max(0, p - 0.22 * (1.3 - k));
+  const point = (n: number) =>
+    [from[0] + (to[0] - from[0]) * n, from[1] + (to[1] - from[1]) * n] as const;
+  const [hx, hy] = point(p);
+  const [tx, ty] = point(q);
+  const trail = ctx.createLinearGradient(tx, ty, hx, hy);
+  trail.addColorStop(0, "rgba(255,200,120,0)");
+  trail.addColorStop(1, "rgba(255,240,210,0.9)");
+  ctx.strokeStyle = trail;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(tx, ty);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
 }
 
-/** Draws centered text at the largest size that fits, up to `size`. */
-function text(
+/** Centered text at the largest size that fits, up to `size`. */
+function say(
   ctx: Ctx,
   f: Frame,
   s: string,
   y: number,
   size: number,
-  opts: { color: string; weight?: number; alpha?: number; scale?: number; x?: number },
+  color: string,
+  { weight = 700, alpha = 1 } = {},
 ) {
-  const { color, weight = 800, alpha = 1, scale = 1, x = f.w / 2 } = opts;
-  if (alpha <= 0) return;
-  setFont(ctx, f.family, size, weight);
-  const wide = ctx.measureText(s).width;
-  const fitted = Math.min(size, (size * f.w * 0.88) / wide) * scale;
-  setFont(ctx, f.family, fitted, weight);
-  ctx.globalAlpha = clamp(alpha);
-  ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillText(s, x, y);
-  ctx.globalAlpha = 1;
-}
-
-/** The running count at the bottom: one stroke per active day, in fives. */
-function drawTally(ctx: Ctx, f: Frame, count: number, total: number, bottom: number, u: number) {
-  const groups = Math.ceil(total / 5);
-  const maxWidth = Math.min(f.w * 0.84, u * 1.1);
-  const perRow = Math.max(10, Math.ceil(groups / 3));
-  const pitch = Math.min(u * 0.052, maxWidth / Math.min(perRow, groups));
-  const gh = pitch * 0.82;
-  const rows = Math.ceil(groups / perRow);
-  const rowHeight = gh * 1.4;
-  ctx.lineWidth = Math.max(1, pitch * 0.085);
-  for (const slash of [false, true]) {
-    ctx.strokeStyle = slash ? "#FFC83D" : "rgba(255,255,255,0.85)";
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) {
-      const isSlash = i % 5 === 4;
-      if (isSlash !== slash) continue;
-      const g = Math.floor(i / 5);
-      const row = Math.floor(g / perRow);
-      const inRow = Math.min(perRow, groups - row * perRow);
-      const x0 = f.w / 2 - (inRow * pitch) / 2 + (g % perRow) * pitch + pitch * 0.14;
-      const y0 = bottom - (rows - row) * rowHeight + (rowHeight - gh);
-      const bend = (rnd(i, 8) - 0.5) * pitch * 0.07;
-      if (isSlash) {
-        ctx.moveTo(x0 - pitch * 0.08, y0 + gh * 0.76);
-        ctx.lineTo(x0 + pitch * 0.76, y0 + gh * 0.22);
-      } else {
-        const x = x0 + (i % 5) * pitch * 0.21;
-        ctx.moveTo(x + bend, y0);
-        ctx.lineTo(x - bend, y0 + gh);
-      }
-    }
-    ctx.stroke();
-  }
-  return rows * rowHeight;
-}
-
-function drawLogo(ctx: Ctx, x: number, y: number, height: number, alpha: number) {
   if (alpha <= 0) return;
   ctx.save();
+  ctx.font = `${weight} ${size}px ${f.fonts.text}`;
+  const fitted = Math.min(size, (size * f.w * 0.88) / ctx.measureText(s).width);
+  ctx.font = `${weight} ${fitted}px ${f.fonts.text}`;
   ctx.globalAlpha = clamp(alpha);
-  ctx.translate(x, y);
-  ctx.scale(height / 64, height / 64);
-  ctx.fillStyle = "#6E8BFF";
-  ctx.fill(new Path2D(ROOF));
-  ctx.fillStyle = "#F26A1B";
-  ctx.fillRect(11, 28, 42, 6);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(16, 19, 8, 40);
-  ctx.fillRect(40, 19, 8, 40);
-  ctx.translate(77, 50);
-  ctx.fill(new Path2D(WORDMARK));
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  // Dark air behind the letters, so they stay readable over the fireworks.
+  ctx.shadowColor = NIGHT;
+  ctx.shadowBlur = fitted * 0.5 * (ctx.getTransform().a || 1);
+  ctx.fillStyle = color;
+  ctx.fillText(s, f.w / 2, y);
+  ctx.fillText(s, f.w / 2, y);
   ctx.restore();
+}
+
+/** Where the words go, from the top down. */
+function words(f: Frame) {
+  const top = f.top ?? 0;
+  const tall = f.h - (f.inset ?? 0);
+  const u = Math.min(f.w, (tall - top) * 0.78);
+  // The count shares its height with the gates coming up below it.
+  const c = Math.min(f.w, (tall - top) * 0.64);
+  const number = top + c * 0.43;
+  const title = top + u * 0.07;
+  const year = title + u * 0.38;
+  const total = year + u * 0.125;
+  return {
+    u,
+    count: { u: c, number, caption: number + c * 0.12, sub: number + c * 0.185 },
+    end: { title, year, total, money: total + u * 0.062 },
+    bottom: total + u * (f.show.dollars === null ? 0.04 : 0.1),
+  };
+}
+
+/** The skyline from outside the gate, at the bottom of the picture. */
+function outside(f: Frame): Omit<Scene, "light" | "march"> {
+  const tall = f.h - (f.inset ?? 0);
+  return {
+    w: f.w,
+    h: f.h,
+    lift: f.inset ?? 0,
+    stage: Math.min(tall * 0.38, f.w * 0.62),
+    city: plan(f.show).city,
+    year: f.show.year,
+    t: RISE,
+    inside: null,
+    family: f.fonts.text,
+  };
+}
+
+function drawCount(ctx: Ctx, f: Frame) {
+  const beat = plan(f.show).beats[Math.floor(f.t)];
+  const { count } = words(f);
+  const { u } = count;
+  const into = f.t % 1;
+  const pop = f.calm ? 1 : 1 + 0.16 * (1 - easeOut(into / 0.28));
+  drawNeon(
+    ctx,
+    String(COUNT - Math.floor(f.t)),
+    f.w / 2,
+    count.number,
+    u * 0.46,
+    PINK,
+    f.fonts.tube,
+    { center: true, pop },
+  );
+  say(ctx, f, beat.caption, count.caption, u * 0.08, SUN);
+  const days = `${beat.active} ${beat.active === 1 ? "day" : "days"}`;
+  say(ctx, f, beat.active ? days : "a quiet one", count.sub, u * 0.05, INK, { weight: 600 });
+}
+
+/** The whole city from outside, with every day in the sky. */
+function drawSkyline(ctx: Ctx, f: Frame) {
+  const { bursts, lightAt } = plan(f.show);
+  const done = f.t >= COUNT;
+  const since = f.t - COUNT;
+  const base = outside(f);
+  const place = layout(f.w, f.h - (base.lift ?? 0), base.stage, base.city.lots.length);
+  const scene: Scene = {
+    ...base,
+    sign: String(f.show.year + (done ? 1 : 0)),
+    light: done ? () => 1.3 : (i) => clamp((f.t - lightAt[i]) / 0.3),
+  };
+
+  ctx.save();
+  if (done && !f.calm) {
+    // Still stepping back as you come out of the gate.
+    const zoom = 1 + 0.3 * (1 - easeOut(since / 1.6));
+    ctx.translate(f.w / 2, place.ground);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-f.w / 2, -place.ground);
+  }
+  drawCity(ctx, scene);
+  ctx.restore();
+  if (!f.dry) drawWeather(ctx, { ...scene, t: f.calm ? 30 : 30 + Math.max(0, f.t) });
+
+  const w = words(f);
+  const high = (f.top ?? 0) * (f.brand ? 1.1 : 0.5);
+  const low = place.ground - place.tall;
+  // Smaller when there are more of them, so a full year still has dark sky in it.
+  const room = Math.sqrt((f.w * (low - high)) / Math.max(24, bursts.length));
+  for (const b of bursts) {
+    const age = f.t - (done && !f.calm ? b.again : b.at);
+    if (age < 0) continue;
+    const x = f.w * (0.03 + b.x * 0.94);
+    const y = high + b.y * (low - high);
+    const r = room * (0.2 + 0.06 * b.level) * (0.65 + 0.95 * rnd(b.seed, 9) ** 2);
+    const behind = y < w.bottom + r * 0.4 && Math.abs(x - f.w / 2) < w.u * 0.5 + r * 0.4;
+    const grow = f.calm ? 1 : 0.2 + 0.8 * easeOut(age / 0.45);
+    const flare = f.calm ? clamp(age / 0.4) : 1 + 0.6 * clamp(1 - age / 0.5);
+    drawBurst(ctx, b, x, y, r * grow, null, (behind ? 0.3 : 0.95) * Math.min(1.05, flare));
+  }
+
+  if (!done) return;
+  const { u, end } = w;
+  const { show } = f;
+  const late = (from: number) => (f.calm ? 1 : clamp((since - from) / 0.5));
+  const title = f.poster?.title ?? `${f.sample ? "A sample" : "My"} ${show.year} with AI`;
+  say(ctx, f, title, end.title, u * 0.058, INK, { weight: 600, alpha: late(0.4) });
+  drawNeon(ctx, String(show.year + 1), f.w / 2, end.year, u * 0.4, PINK, f.fonts.tube, {
+    center: true,
+    pop: f.calm ? 1 : 1 + 0.25 * (1 - easeOut(since / 0.5)),
+  });
+  const total =
+    f.poster?.line ??
+    `${formatInt(show.days)} ${show.days === 1 ? "day" : "days"}. ${formatInt(show.prompts)} ${show.prompts === 1 ? "prompt" : "prompts"}.`;
+  say(ctx, f, total, end.total, u * 0.078, SUN, { alpha: late(0.6) });
+  if (show.dollars !== null && !f.poster) {
+    const over = show.dollarDays === null ? "" : `, over ${formatInt(show.dollarDays)} days`;
+    const money = `$${formatInt(show.dollars)} of AI coding at API prices${over}`;
+    say(ctx, f, money, end.money, u * 0.043, INK, { weight: 600, alpha: late(0.9) });
+  }
+}
+
+/** The walk down the avenue. */
+function drawWalk(ctx: Ctx, f: Frame) {
+  const { bursts, city, lightAt, gates } = plan(f.show);
+  const at = camera(f.t);
+  const scene: Scene = {
+    ...outside(f),
+    inside: Math.max(0, f.t + RUN_UP),
+    march: { at, gates },
+    // A flash as each one comes on.
+    light: (i) => {
+      const on = f.t - lightAt[i];
+      return on < 0 ? 0 : on < 0.12 ? (on / 0.12) * 1.6 : 1 + 0.6 * clamp(1 - (on - 0.12) / 0.4);
+    },
+  };
+  drawCity(ctx, scene);
+
+  const { w, h } = f;
+  const horizon = h * MARCH_HORIZON;
+  const top = (f.top ?? 0) * (f.brand ? 1.4 : 0.5);
+  const u = Math.min(w, h * 0.72);
+  for (const b of bursts) {
+    const age = f.t - b.at;
+    if (age < -0.34 || age > 1.5) continue;
+    const x0 = w / 2 + (b.x - 0.5) * Math.min(w * 0.94, h * 1.25);
+    const y0 = top + b.y * (horizon * 0.72 - top);
+    if (age < 0) {
+      // From the roof line of its building's side of the street.
+      const side = b.lot % 2 ? 1 : -1;
+      const roof = city.lots[b.lot]?.height ?? 0.5;
+      const x = w / 2 + side * Math.min(w * 0.47, h * (0.24 + 0.2 * rnd(b.seed, 8)));
+      drawRocket(ctx, [x, horizon * (1 - 0.3 * roof)], [x0, y0], 1 + age / 0.34);
+      continue;
+    }
+    // Drifts outward as you walk toward it.
+    const near = 9 / (9 - PACE * age);
+    const x = w / 2 + (x0 - w / 2) * near;
+    const y = horizon + (y0 - horizon) * near;
+    drawBurst(ctx, b, x, y, u * (0.045 + 0.016 * b.level) * near, age);
+  }
+  if (!f.dry) drawWeather(ctx, { ...scene, t: 30 + f.t });
 }
 
 export function drawFrame(ctx: Ctx, f: Frame) {
-  const { w, h, t, show } = f;
-  const p = plan(show);
-  const tall = h - (f.inset ?? 0);
-  // One unit that looks right on a phone, a post and a wide screen.
-  const u = Math.min(w, tall * 0.72);
-
+  const { w, h, t } = f;
   ctx.save();
-  ctx.lineCap = "round";
-  const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, "#0C0927");
-  sky.addColorStop(1, "#251C6B");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
+  ctx.lineCap = "butt";
+  if (t >= COUNT || t <= -RUN_UP || f.calm) drawSkyline(ctx, f);
+  else drawWalk(ctx, f);
+  if (t >= 0 && t < COUNT) drawCount(ctx, f);
 
-  ctx.fillStyle = "#FFFFFF";
-  for (let i = 0; i < 70; i++) {
-    ctx.globalAlpha = 0.12 + rnd(i, 9) * 0.3;
-    const s = Math.max(1, u * 0.0022 * (0.6 + rnd(i, 10)));
-    ctx.fillRect(rnd(i, 11) * w, rnd(i, 12) * h * 0.72, s, s);
-  }
-  ctx.globalAlpha = 1;
-
-  // From the bottom up: tally, words, sky.
-  const margin = u * 0.07;
-  const bottom = tall - margin;
-  const done = t >= COUNT;
-  const count = p.bursts.filter((b) => b.at <= t).length;
-  const footer = u * 0.075;
-  const tallyBottom = bottom - footer;
-  const tallyHeight = drawTally(ctx, f, count, p.bursts.length, tallyBottom, u);
-  const wordsBottom = tallyBottom - tallyHeight - u * 0.045;
-
-  const big = u * (done ? 0.42 : 0.5);
-  const captionSize = u * 0.082;
-  const sub = u * 0.05;
-  const captionY = wordsBottom - (show.dollars !== null || !done ? sub * 1.35 : 0);
-  const headY = captionY - captionSize * 1.15;
-  const numberY = done ? headY - u * 0.095 : captionY - captionSize * 1.35;
-
-  const skyTop = u * 0.16;
-  const skyBottom = Math.max(skyTop + u * 0.2, numberY - big * 0.82 - u * 0.1);
-  // On a wide screen the sky also runs down both sides of the words.
-  const sideBottom = Math.max(skyBottom, tall * 0.74);
-  const at = (b: Burst) => {
-    const x = b.x * w;
-    const beside = Math.abs(x - w / 2) > u * 0.72;
-    return { x, y: skyTop + b.y * ((beside ? sideBottom : skyBottom) - skyTop) };
-  };
-  const radius = (level: number) => u * (0.05 + 0.021 * level);
-  // A full year of frozen fireworks needs smaller ones than a quiet year.
-  const sides = Math.max(0, w - u * 1.44) * (sideBottom - skyBottom);
-  const area = w * (skyBottom - skyTop) + sides;
-  const room = clamp(Math.sqrt((60 * area) / (u * u * p.bursts.length)), 0.4, 1);
-
-  for (const b of p.bursts) {
-    const { x, y } = at(b);
-    if (!done) {
-      const age = t - b.at;
-      if (age > -0.3 && age < 0) {
-        // The rocket: one pen stroke going up.
-        const k = 1 + age / 0.3;
-        const from = tallyBottom - tallyHeight;
-        const head = from + (y - from) * easeOut(k);
-        ctx.globalAlpha = 0.75;
-        ctx.strokeStyle = b.color;
-        ctx.lineWidth = Math.max(1, u * 0.005);
-        ctx.beginPath();
-        ctx.moveTo(x, head);
-        ctx.lineTo(x, Math.min(from, head + u * 0.07 * (1.2 - k)));
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-      if (age >= 0 && age < 1.5) drawBurst(ctx, b, x, y, radius(b.level), age);
-      continue;
-    }
-    // Bursts still falling from the last seconds of the count.
-    if (t - b.at < 1.5) drawBurst(ctx, b, x, y, radius(b.level), t - b.at);
-    const age = t - b.again;
-    if (age < 0) continue;
-    const r = radius(b.level) * 0.62 * room;
-    if (age < 0.45) {
-      const grow = easeOut(age / 0.45);
-      drawBurst(ctx, b, x, y, r * (0.2 + 0.8 * grow), null);
-    } else drawBurst(ctx, b, x, y, r, null);
+  // One wash of light, on the way out of the last gate.
+  const wash = t < COUNT ? clamp((t - COUNT + 0.3) / 0.3) ** 2 : 1 - easeOut((t - COUNT) / 0.7);
+  if (!f.calm && wash > 0) {
+    ctx.globalAlpha = wash * 0.8;
+    ctx.fillStyle = "#ffc4de";
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
   }
 
-  if (t >= 0 && !done) {
-    const i = Math.floor(t);
-    const into = t - i;
-    const beat = p.beats[i];
-    const pop = 1 + 0.14 * (1 - easeOut(into / 0.28));
-    text(ctx, f, String(COUNT - i), numberY, big, { color: "#FFFFFF", scale: pop });
-    text(ctx, f, beat.caption, captionY, captionSize, { color: "#FFC83D" });
-    text(
-      ctx,
-      f,
-      beat.active === 0 ? "a quiet one" : `${beat.active} ${beat.active === 1 ? "day" : "days"}`,
-      captionY + sub * 1.25,
-      sub,
-      { color: "rgba(255,255,255,0.72)", weight: 500 },
-    );
-  }
-
-  if (done) {
-    const since = t - COUNT;
-    const pop = 1 + 0.2 * (1 - easeOut(since / 0.4));
-    text(ctx, f, `My ${show.year} with AI`, headY, u * 0.056, {
-      color: "rgba(255,255,255,0.85)",
-      weight: 500,
-      alpha: (since - 0.4) / 0.5,
-    });
-    text(ctx, f, String(show.year + 1), numberY, big, { color: "#FFFFFF", scale: pop });
-    const total = `${formatInt(show.days)} ${show.days === 1 ? "day" : "days"}. ${formatInt(show.prompts)} ${show.prompts === 1 ? "prompt" : "prompts"}.`;
-    text(ctx, f, total, captionY, captionSize, { color: "#FFC83D", alpha: (since - 0.5) / 0.5 });
-    if (show.dollars !== null) {
-      const over = show.dollarDays === null ? "" : `, over ${formatInt(show.dollarDays)} days`;
-      text(
-        ctx,
-        f,
-        `$${formatInt(show.dollars)} of AI coding at API prices${over}`,
-        captionY + sub * 1.25,
-        sub * 0.86,
-        { color: "rgba(255,255,255,0.8)", weight: 500, alpha: (since - 0.9) / 0.5 },
-      );
-    }
-    const late = (since - 1.4) / 0.6;
-    const logo = u * 0.062;
-    const siteSize = u * 0.034;
-    drawLogo(ctx, w / 2 - u * 0.42, bottom - logo * 0.9, logo, late);
-    setFont(ctx, f.family, siteSize, 500);
-    ctx.globalAlpha = clamp(late) * 0.75;
-    ctx.fillStyle = "#FFFFFF";
+  if (f.brand) {
+    const y = (f.top ?? 0) - 38;
+    drawLogo(ctx, 40, y, 26);
+    ctx.font = `600 15px ${f.fonts.text}`;
     ctx.textAlign = "right";
-    ctx.fillText(f.sample ? "Sample data" : SITE, w / 2 + u * 0.42, bottom - logo * 0.18);
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = SOFT;
+    ctx.fillText(SITE, w - 40, y + 19);
   }
   ctx.restore();
+}
+
+/** What moves before the start and after the end: rain and traffic, over a kept picture. */
+export function drawRest(ctx: Ctx, f: Frame, seconds: number) {
+  drawWeather(ctx, { ...outside(f), t: seconds });
 }

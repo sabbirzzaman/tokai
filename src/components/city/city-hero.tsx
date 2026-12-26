@@ -1,13 +1,15 @@
 "use client";
 
-import { DoorOpen, LogOut } from "lucide-react";
+import { DoorOpen, LogOut, Play } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   Suspense,
   use,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -19,10 +21,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { APPROACH, drawCity, drawWeather, layout, RISE, WALK, type Scene } from "@/lib/city/draw";
 import { canvasFont } from "@/lib/fonts";
 import { formatInt } from "@/lib/format";
+import { COUNTDOWN_PATH } from "@/lib/season";
 
 type Phase = "outside" | "walking" | "arrived";
 
-const EnterContext = createContext<() => void>(() => undefined);
+const EnterContext = createContext<{ enter: () => void; countdown: boolean }>({
+  enter: () => undefined,
+  countdown: false,
+});
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -30,6 +36,7 @@ function CityScene({
   year,
   phase,
   hover,
+  countdown,
   stageRef,
   gateRef,
   onEnter,
@@ -40,6 +47,7 @@ function CityScene({
   year: number;
   phase: Phase;
   hover: boolean;
+  countdown: boolean;
   stageRef: RefObject<HTMLDivElement | null>;
   gateRef: RefObject<HTMLButtonElement | null>;
   onEnter: () => void;
@@ -124,6 +132,8 @@ function CityScene({
     };
     const resize = new ResizeObserver(() => {
       const { clientWidth: w, clientHeight: h } = frame;
+      // Hidden, on the way to another page.
+      if (!w || !h) return;
       // Sharp on dense screens, but never more than 4 million pixels.
       scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4e6 / (w * h)));
       canvas.width = Math.round(w * scale);
@@ -182,7 +192,7 @@ function CityScene({
         onFocus={() => setHover(true)}
         onBlur={() => setHover(false)}
         data-cursor="Come in"
-        aria-label="Go through the gate into the city"
+        aria-label={countdown ? "Play the New Year countdown" : "Go through the gate into the city"}
         className="absolute left-1/2 -translate-x-1/2"
       />
       {phase === "outside" ? (
@@ -228,20 +238,35 @@ function CityScene({
 /**
  * The hero: words in the sky, the city below them, and a gate you can go
  * through. `stage` is the empty space under the words, and the skyline is
- * sized to it, so they never collide.
+ * sized to it, so they never collide. Around New Year, the gate opens the
+ * countdown, which starts from this same view.
  */
-export function CityHero({ year, children }: { year: number; children: ReactNode }) {
+export function CityHero({
+  year,
+  countdown = false,
+  children,
+}: {
+  year: number;
+  countdown?: boolean;
+  children: ReactNode;
+}) {
+  const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const gateRef = useRef<HTMLButtonElement>(null);
   const [phase, setPhase] = useState<Phase>("outside");
   const [hover, setHover] = useState(false);
 
+  useEffect(() => {
+    if (countdown) router.prefetch(COUNTDOWN_PATH);
+  }, [countdown, router]);
+
   const enter = useCallback(() => {
+    if (countdown) return router.push(COUNTDOWN_PATH);
     rootRef.current?.scrollIntoView({ block: "start" });
     setHover(false);
     setPhase(reducedMotion() ? "arrived" : "walking");
-  }, []);
+  }, [countdown, router]);
   const leave = useCallback(() => setPhase("outside"), []);
   const arrive = useCallback(() => setPhase("arrived"), []);
 
@@ -252,8 +277,9 @@ export function CityHero({ year, children }: { year: number; children: ReactNode
     return () => window.removeEventListener("keydown", key);
   }, [phase, leave]);
 
+  const context = useMemo(() => ({ enter, countdown }), [enter, countdown]);
   return (
-    <EnterContext value={enter}>
+    <EnterContext value={context}>
       <div
         ref={rootRef}
         className="relative isolate overflow-hidden bg-night"
@@ -271,6 +297,7 @@ export function CityHero({ year, children }: { year: number; children: ReactNode
             year={year}
             phase={phase}
             hover={hover}
+            countdown={countdown}
             stageRef={stageRef}
             gateRef={gateRef}
             onEnter={enter}
@@ -286,10 +313,11 @@ export function CityHero({ year, children }: { year: number; children: ReactNode
 
 /** Goes through the gate. Works anywhere inside CityHero. */
 export function EnterButton() {
-  const enter = use(EnterContext);
+  const { enter, countdown } = use(EnterContext);
   return (
     <Button variant="outline" size="lg" onClick={enter}>
-      <DoorOpen aria-hidden /> Enter the city
+      {countdown ? <Play className="fill-current" aria-hidden /> : <DoorOpen aria-hidden />}
+      {countdown ? "Play the countdown" : "Enter the city"}
     </Button>
   );
 }

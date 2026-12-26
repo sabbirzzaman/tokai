@@ -6,10 +6,12 @@ import { use, useCallback, useEffect, useMemo, useState, useSyncExternalStore } 
 import { browser } from "react-dom";
 import { LOGO_ON_DARK, LogoArt } from "@/components/logo";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { RUN_UP } from "@/lib/countdown/draw";
 import { buildShow, decodeShow } from "@/lib/countdown/show";
 import { sampleRecords } from "@/lib/sample";
 import { COUNTDOWN_YEAR, midnightStart } from "@/lib/season";
 import { useTokAi } from "@/lib/store";
+import type { DayRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Player } from "./player";
 import { SendLink } from "./send-link";
@@ -17,6 +19,8 @@ import { ShareYear } from "./share-year";
 
 const CONNECT = "/connect?tool=claude-code";
 const DAY = 86_400_000;
+/** Time to stand at the gate and walk up to it before the count begins. */
+const LEAD_IN = (RUN_UP + 0.7) * 1000;
 
 function onHash(change: () => void) {
   window.addEventListener("hashchange", change);
@@ -59,6 +63,11 @@ export function YearPage() {
   use(browser("The countdown is made from this browser's saved stats or the link's fragment."));
   const { own } = useTokAi();
   const hash = useSyncExternalStore(onHash, () => window.location.hash);
+  // A different link is a different countdown, so it starts from the top.
+  return <Countdown key={hash} hash={hash} own={own} />;
+}
+
+function Countdown({ hash, own }: { hash: string; own: DayRecord[] }) {
   const still = useSyncExternalStore(
     onMotion,
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -74,18 +83,15 @@ export function YearPage() {
   const hasOwn = useMemo(() => buildShow(own, COUNTDOWN_YEAR) !== null, [own]);
   const badLink = hash.length > 1 && kind !== "shared";
 
-  const [startAt, setStartAt] = useState<number | null>(null);
+  // Starts by itself, unless the person asked their device for less motion.
+  const [startAt, setStartAt] = useState<number | null>(() =>
+    still ? null : Date.now() + LEAD_IN,
+  );
   const [now, setNow] = useState(() => Date.now());
   const [share, setShare] = useState(false);
 
-  // Start by itself, unless the person asked their device for less motion.
-  useEffect(() => {
-    if (still) return;
-    const id = window.setTimeout(() => setStartAt(Date.now()), 400);
-    return () => window.clearTimeout(id);
-  }, [still, hash]);
-
-  const waiting = startAt !== null && startAt > now;
+  // Waiting for midnight. The clock makes way for the walk to the gate.
+  const waiting = startAt !== null && startAt - now > 3000;
   const playing = startAt !== null && !waiting;
   const untilStart = midnightStart() - now;
   useWakeLock(waiting);
@@ -110,14 +116,16 @@ export function YearPage() {
   const primary = kind === "own";
 
   return (
-    <main className="bg-[#251C6B] text-white">
+    <main className="bg-night text-white">
       <h1 className="sr-only">{show.year} with AI, as a 12-second countdown</h1>
       <section data-cursor-off className="relative h-dvh min-h-[34rem] overflow-hidden">
         <Player
           show={show}
           startAt={startAt}
           onEnd={end}
+          top={76}
           inset={132}
+          calm={still}
           sample={kind === "sample"}
           className="absolute inset-0"
         />
@@ -135,7 +143,7 @@ export function YearPage() {
             {primary && (
               <Link
                 href="/stats"
-                className="grid size-11 place-items-center rounded-full hover:bg-white/15"
+                className="grid size-11 place-items-center rounded-[4px] hover:bg-white/15"
               >
                 <X className="size-5" aria-hidden />
                 <span className="sr-only">Close and go to my stats</span>
@@ -146,7 +154,7 @@ export function YearPage() {
 
         {waiting && (
           <div
-            className="absolute inset-x-0 top-[34%] flex flex-col items-center gap-3 px-6 text-center"
+            className="absolute inset-x-0 top-[18%] flex flex-col items-center gap-3 px-6 text-center"
             role="timer"
           >
             <p className="text-lg text-white/75">Your countdown starts in</p>
@@ -192,7 +200,7 @@ export function YearPage() {
                     <SendLink variant="light" className="hidden pointer-coarse:inline-flex" />
                   </>
                 )}
-                <Button variant="glass" onClick={() => play(Date.now() + 200)}>
+                <Button variant="glass" onClick={() => play(Date.now() + LEAD_IN)}>
                   <Play className="fill-current" aria-hidden /> {still ? "Play" : "Play again"}
                 </Button>
                 {untilStart > 0 && untilStart < DAY && (
@@ -222,13 +230,13 @@ export function YearPage() {
       {primary && (
         <section className="mx-auto max-w-2xl px-5 py-16 sm:px-8">
           <h2 className="text-3xl leading-tight font-bold squeeze">Keep more of {show.year + 1}</h2>
-          <p className="mt-3 leading-relaxed text-white/80">
+          <p className="mt-3 leading-relaxed text-ink-soft">
             Claude Code deletes its detailed logs after 30 days, and the token counts go with them.
             To keep a full year, add this line to{" "}
             <code className="font-mono text-[0.9em]">~/.claude/settings.json</code>. The logs stay
             on your computer and take up some disk space.
           </p>
-          <pre className="mt-5 overflow-x-auto rounded-[4px] bg-night p-5 font-mono text-sm">
+          <pre className="mt-5 overflow-x-auto rounded-[4px] border border-line bg-sheet p-5 font-mono text-sm">
             {`"cleanupPeriodDays": 400`}
           </pre>
         </section>
