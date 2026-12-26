@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mergeDay } from "./merge";
+import { mergeDay, withSynced } from "./merge";
 import type { DayRecord } from "./types";
 
 const rec = (over: Partial<DayRecord>): DayRecord => ({
@@ -46,5 +46,16 @@ describe("mergeDay", () => {
   it("replaces chat days outright", () => {
     const chat = { tool: "chatgpt", exact: false } as const;
     assert.equal(mergeDay(rec({ ...chat, prompts: 9 }), rec({ ...chat, prompts: 2 })).prompts, 2);
+  });
+});
+
+describe("withSynced", () => {
+  it("never adds a day that's both here and in the account", () => {
+    const here = [rec({ ...usage(100), prompts: 5 }), rec({ d: "2026-12-02" })];
+    const account = [rec({ ...usage(300), prompts: 12 }), rec({ d: "2026-12-03" })];
+    const days = withSynced(here, account);
+    assert.deepEqual(days.map((r) => r.d).sort(), ["2026-12-01", "2026-12-02", "2026-12-03"]);
+    const both = days.find((r) => r.d === "2026-12-01");
+    assert.deepEqual([both?.prompts, both?.tokens.output], [12, 300]);
   });
 });

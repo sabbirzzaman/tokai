@@ -1,18 +1,19 @@
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { IMPORT_HASH_KEY, type PayloadV2 } from "../../src/lib/payload";
 import { formatUsd } from "../../src/lib/pricing";
+import { openUrl } from "./open";
 import { readClaudeCode } from "./read";
 import { mergeDays, readState, saveDays, savedDays, updateState } from "./saved";
 import { summarize } from "./summary";
-import { collect, FIX, problem, status, track, untrack } from "./track";
+import { collect, FIX, login, logout, printSync, problem, status, track, untrack } from "./track";
 
 /**
  * `npx tokai-cli`: reads coding-agent logs on this machine, adds them up into
  * daily totals and opens TokAi with them. Nothing is uploaded: the totals
  * travel in the URL fragment (after #), which browsers never send to a server.
+ * Only after `tokai login` do daily totals go to the person's own account.
  */
 
 const VERSION = "0.3.0";
@@ -34,6 +35,9 @@ Commands:
   track          Count once a day in the background, and keep the totals
   status         Show whether tracking works and what's saved
   untrack        Turn tracking off. Add --delete to delete the saved totals
+  login          Connect this computer to your TokAi account, and send it the
+                 daily totals once a day
+  logout         Disconnect this computer from your account
 
 Options:
   --out <file>   Save the totals as JSON instead of opening the browser
@@ -92,33 +96,18 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function openUrl(url: string): Promise<boolean> {
-  const [cmd, args] =
-    process.platform === "darwin"
-      ? ["open", [url]]
-      : process.platform === "win32"
-        ? ["rundll32", ["url.dll,FileProtocolHandler", url]]
-        : ["xdg-open", [url]];
-  return new Promise((resolve) => {
-    const child = spawn(cmd, args, { stdio: "ignore", detached: true });
-    child.on("error", () => resolve(false));
-    child.on("spawn", () => {
-      child.unref();
-      resolve(true);
-    });
-  });
-}
-
 const int = new Intl.NumberFormat("en-US");
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 async function runCommand(command: string, args: string[]) {
+  if (command === "login") return login(VERSION, parseArgs(args).site);
   const everything = command === "untrack" && args[0] === "--delete";
   const extra = args[everything ? 1 : 0];
   if (extra === "-h" || extra === "--help") return void process.stdout.write(HELP);
   if (extra) fail(`${command} doesn't take ${extra}. Run with --help to see options.`);
   if (command === "track") return track(VERSION);
   if (command === "status") return status();
+  if (command === "logout") return logout();
   if (command === "untrack") return untrack(everything);
   if (command === "collect") return collect(); // For the scheduler, so not in the help.
   fail(`Unknown command ${command}. Run with --help to see commands.`);
@@ -135,7 +124,8 @@ async function main() {
   const cc = await readClaudeCode({ tz: o.tz, configDir: process.env.CLAUDE_CONFIG_DIR });
   // Saved days are split at this computer's midnight, so they don't fit another zone.
   const ownZone = o.tz === Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const tracking = readState().tracking !== undefined;
+  const { tracking, link } = readState();
+  const keep = ownZone && (tracking !== undefined || link !== undefined);
   const saved = ownZone ? savedDays("claude-code") : [];
   if (!cc.found && !saved.length) {
     fail(
@@ -143,7 +133,7 @@ async function main() {
     );
   }
   let days = mergeDays(saved, cc.days);
-  if (tracking && ownZone) {
+  if (keep) {
     days = saveDays("claude-code", cc.days);
     updateState({ counted: at });
   }
@@ -186,6 +176,15 @@ async function main() {
   if (o.out) {
     fs.writeFileSync(o.out, json + "\n");
     log(`  Saved to ${o.out}. Drop it on ${o.site}/connect?tool=claude-code`);
+    return;
+  }
+
+  // Connected: the totals go to the account, and the stats page gets them there.
+  if (link && ownZone && o.site === link.site && (await printSync())) {
+    const stats = `${o.site}/stats`;
+    if (o.open && (await openUrl(stats))) log("  Opened your stats in the browser.");
+    else log(`  See your stats: ${stats}`);
+    log();
     return;
   }
 

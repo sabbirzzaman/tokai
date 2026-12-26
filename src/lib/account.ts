@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
 import { SUPABASE_KEY, SUPABASE_URL } from "./account-config";
+import { clearSyncedUnless } from "./store";
 import { accountFrom, withoutGitHubToken, type Account } from "./account-session";
 
 /**
@@ -22,7 +23,8 @@ const storage = {
 
 let loading: Promise<SupabaseClient> | null = null;
 
-function client(): Promise<SupabaseClient> {
+/** The login library, loaded the first time it's needed. */
+export function client(): Promise<SupabaseClient> {
   loading ??= import("@supabase/supabase-js").then(({ createClient }) => {
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: {
@@ -116,6 +118,7 @@ export async function logOut() {
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith(SESSION_KEY)) localStorage.removeItem(key);
   }
+  clearSyncedUnless();
   notify();
 }
 

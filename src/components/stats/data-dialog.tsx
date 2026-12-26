@@ -12,7 +12,7 @@ import { formatInt } from "@/lib/format";
 import { deleteAll, removeTool, type Snapshot } from "@/lib/store";
 import { TOOLS, type ToolId } from "@/lib/tools";
 
-export function sourcesOf(records: Snapshot["own"]) {
+export function sourcesOf(records: Snapshot["local"]) {
   const map = new Map<ToolId, { days: number; first: string; last: string; prompts: number }>();
   for (const r of records) {
     const cur = map.get(r.tool);
@@ -27,11 +27,13 @@ export function sourcesOf(records: Snapshot["own"]) {
   return [...map.entries()].map(([tool, v]) => ({ tool, ...v }));
 }
 
-function AccountRow() {
+function AccountRow({ computers }: { computers: Snapshot["computers"] }) {
   const account = useAccount();
   return (
     <p className="mt-6 text-[15px] leading-relaxed text-ink-soft">
       {account ? `You're logged in as ${account.name}. ` : "You're not logged in. "}
+      {computers.length > 0 &&
+        `Your stats also include what ${computers.map((c) => c.name).join(", ")} sent to your account. Delete that on your account page. `}
       <Link href="/account" className="text-neon underline-offset-4 hover:underline">
         {account ? "See what's in your account" : "About accounts"}
       </Link>
@@ -49,8 +51,8 @@ export function DataDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const [confirm, setConfirm] = useState(false);
-  const sources = sourcesOf(snap.own);
-  const bytes = new Blob([JSON.stringify(snap.own)]).size;
+  const sources = sourcesOf(snap.local);
+  const bytes = new Blob([JSON.stringify(snap.local)]).size;
 
   return (
     <Dialog
@@ -64,7 +66,7 @@ export function DataDialog({
         <DialogTitle className="text-3xl leading-tight font-bold squeeze">Your data</DialogTitle>
         <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
           TokAi keeps one row of totals per AI per day, plus the plan price you picked, in this
-          browser only. No messages, code or files.
+          browser{snap.computers.length ? "" : " only"}. No messages, code or files.
           {bytes > 2 ? ` That's ${formatInt(Math.ceil(bytes / 1024))} KB right now.` : ""}
         </DialogDescription>
 
@@ -89,17 +91,19 @@ export function DataDialog({
           <p className="mt-6 rounded-[4px] bg-paper p-4 text-sm text-ink-soft">
             {snap.sample
               ? "You haven't connected anything yet. The sample isn't stored; it's generated on the fly."
-              : "Nothing stored yet."}
+              : "Nothing saved in this browser."}
           </p>
         )}
 
-        {ACCOUNTS_ON && <AccountRow />}
+        {ACCOUNTS_ON && <AccountRow computers={snap.computers} />}
 
         <div className="mt-6">
           {confirm ? (
             <div className="rounded-[4px] bg-destructive/8 p-4" role="alert">
               <p className="font-medium">
-                Delete every day from every AI? This can&apos;t be undone.
+                {snap.computers.length
+                  ? "Delete everything saved in this browser? This can't be undone. What's in your account stays there."
+                  : "Delete every day from every AI? This can't be undone."}
               </p>
               <div className="mt-3 flex gap-2">
                 <Button
@@ -123,7 +127,7 @@ export function DataDialog({
               onClick={() => setConfirm(true)}
               disabled={!sources.length && !snap.sample}
             >
-              Delete all my data
+              {snap.computers.length ? "Delete what's in this browser" : "Delete all my data"}
             </Button>
           )}
         </div>

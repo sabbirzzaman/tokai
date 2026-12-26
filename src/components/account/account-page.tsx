@@ -8,12 +8,13 @@ import { checkAccount, deleteAccount, logOut, useAccount } from "@/lib/account";
 import type { Account } from "@/lib/account-session";
 import { useTokAi } from "@/lib/store";
 import { Avatar } from "./avatar";
+import { Computers } from "./computers";
 import { LogInButton } from "./log-in-button";
 
 const TITLE = "text-5xl leading-[0.95] font-bold squeeze sm:text-6xl";
 
 function LoggedOut({ deleted }: { deleted: boolean }) {
-  const stats = useTokAi().own.length > 0;
+  const stats = useTokAi().local.length > 0;
   return (
     <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
       <div>
@@ -47,7 +48,8 @@ function LoggedOut({ deleted }: { deleted: boolean }) {
 }
 
 function Stored({ account }: { account: Account }) {
-  const { own } = useTokAi();
+  const { local, computers } = useTokAi();
+  const folders = computers.some((c) => c.folders);
   const rows: [string, string][] = [
     ["Name", account.name],
     ["GitHub username", account.username || "None"],
@@ -55,6 +57,15 @@ function Stored({ account }: { account: Account }) {
     ["Profile picture", account.picture ? "A link to your picture on GitHub" : "None"],
     ["Account made", new Date(account.since).toLocaleDateString("en-US", { dateStyle: "long" })],
     ["Logins", "When you logged in, from which browser and IP address"],
+    ...(computers.length
+      ? ([
+          [
+            "Daily totals",
+            `Prompts, sessions, tokens, models and hours per day${folders ? ", with folder names" : ""}`,
+          ],
+          ["Computers", "Their names, when they last sent something, and a scrambled ID for each"],
+        ] satisfies [string, string][])
+      : []),
   ];
   return (
     <section aria-labelledby="stored">
@@ -70,16 +81,18 @@ function Stored({ account }: { account: Account }) {
         ))}
       </dl>
       <p className="mt-5 max-w-xl leading-relaxed text-ink-soft">
-        {own.length
-          ? "Your stats aren't in it. They're saved in this browser only."
-          : "No stats are in it."}
+        {computers.length
+          ? "Your messages, code and files are never in it."
+          : local.length
+            ? "Your stats aren't in it. They're saved in this browser only."
+            : "No stats are in it."}
       </p>
     </section>
   );
 }
 
 function Delete({ onDeleted }: { onDeleted: () => void }) {
-  const stats = useTokAi().own.length > 0;
+  const stats = useTokAi().local.length > 0;
   const [state, setState] = useState<"idle" | "asking" | "deleting" | "failed">("idle");
   if (state === "idle") {
     return (
@@ -135,6 +148,7 @@ function LoggedIn({ account, onDeleted }: { account: Account; onDeleted: () => v
         </Button>
       </div>
       <div className="mt-12 max-w-3xl space-y-12">
+        <Computers />
         <Stored account={account} />
         <Delete onDeleted={onDeleted} />
       </div>

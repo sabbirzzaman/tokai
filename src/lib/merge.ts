@@ -1,4 +1,4 @@
-import type { DayRecord } from "./types";
+import { recordKey, type DayRecord } from "./types";
 
 const tokenTotal = (r: DayRecord) => r.tokens.input + r.tokens.output + r.tokens.cache;
 
@@ -26,4 +26,18 @@ export function mergeDay(old: DayRecord, next: DayRecord): DayRecord {
   if (t.partial) out.partial = true;
   else delete out.partial;
   return out;
+}
+
+/**
+ * This browser's days and the account's. A day can be in both, usually from the
+ * same computer, so the two are never added up: the better copy counts.
+ */
+export function withSynced(local: DayRecord[], synced: DayRecord[]): DayRecord[] {
+  if (!synced.length) return local;
+  const byKey = new Map(synced.map((r) => [recordKey(r), r]));
+  for (const r of local) {
+    const other = byKey.get(recordKey(r));
+    byKey.set(recordKey(r), other ? mergeDay(other, r) : r);
+  }
+  return [...byKey.values()];
 }

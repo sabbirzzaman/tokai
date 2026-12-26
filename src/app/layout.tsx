@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { SITE } from "@/lib/brand";
 import { Chakra_Petch, JetBrains_Mono, Tilt_Neon } from "next/font/google";
+import { SyncOnVisit } from "@/components/account/sync-on-visit";
 import { CursorTag } from "@/components/cursor-tag";
+import { ACCOUNTS_ON } from "@/lib/account-config";
 import "./globals.css";
 
 const chakra = Chakra_Petch({
@@ -40,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <CursorTag />
+        {ACCOUNTS_ON && <SyncOnVisit />}
       </body>
     </html>
   );

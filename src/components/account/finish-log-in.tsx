@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { finishLogIn, type LogInResult } from "@/lib/account";
+import { linkRequestWaiting } from "@/lib/link-request";
 import { LogInButton } from "./log-in-button";
 
 export function FinishLogIn() {
@@ -14,7 +15,7 @@ export function FinishLogIn() {
     let live = true;
     finishLogIn().then((r) => {
       if (!live) return;
-      if (r === "done") router.replace("/account");
+      if (r === "done") router.replace(linkRequestWaiting() ? "/link" : "/account");
       else setResult(r);
     });
     return () => {

@@ -66,7 +66,7 @@ Then, in a second terminal, count your own logs and open them on your local copy
 npm run cli -- --site http://localhost:3000
 ```
 
-Accounts are optional and off by default. To work on them, make a Supabase project with GitHub login, run the SQL in `supabase/migrations`, and copy `.env.example` to `.env.local` with your project's URL and publishable key.
+Accounts are optional and off by default. To work on them, make a Supabase project with GitHub login, run the files in `supabase/migrations` in order, and copy `.env.example` to `.env.local` with your project's URL and publishable key.
 
 Other commands:
 

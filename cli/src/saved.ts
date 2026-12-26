@@ -27,6 +27,12 @@ export type State = {
     /** CLAUDE_CONFIG_DIR when tracking was set up. Schedulers don't pass it on. */
     configDir?: string;
   };
+  /** The account this computer sends its totals to. `key` is a secret. */
+  link?: { site: string; key: string; name: string };
+  /** The last try to send them, and the last one that worked. */
+  sync?: { at: number; ok?: number; error?: string };
+  /** This computer's scrambled ID. */
+  machine?: string;
 };
 
 export const home = () => path.join(os.homedir(), ".tokai");
@@ -70,6 +76,8 @@ function readSaved(): Saved {
 
 export const savedDays = (tool: Tool): DayV2[] => readSaved().tools[tool] ?? [];
 
+export const savedTools = () => Object.entries(readSaved().tools) as [Tool, DayV2[]][];
+
 export function readState(): State {
   try {
     return (readJson(statePath()) as State | undefined) ?? {};
@@ -107,9 +115,16 @@ export function mergeDays(old: DayV2[], next: DayV2[]): DayV2[] {
 }
 
 /** Adds a new count to the saved days and returns all of them. */
-export function saveDays(tool: Tool, next: DayV2[]): DayV2[] {
+export const saveDays = (tool: Tool, next: DayV2[]) =>
+  rewrite(tool, (saved) => mergeDays(saved, next));
+
+/** Adds an older copy: where the two are equally good, the saved day stays. */
+export const restoreDays = (tool: Tool, older: DayV2[]) =>
+  rewrite(tool, (saved) => mergeDays(older, saved));
+
+function rewrite(tool: Tool, change: (saved: DayV2[]) => DayV2[]): DayV2[] {
   const saved = readSaved();
-  const days = mergeDays(saved.tools[tool] ?? [], next);
+  const days = change(saved.tools[tool] ?? []);
   writeSafely(
     daysPath(),
     JSON.stringify({ version: 1, tools: { ...saved.tools, [tool]: days } }) + "\n",
