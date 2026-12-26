@@ -4,7 +4,7 @@
 
 You also get active days, streaks, peak hours, top projects, a recap to tap through and a card to share.
 
-> TokAi is in development, so for now you run it from source. The [online preview](https://ai-checker-lime.vercel.app) is an older version that can't read the CLI's data yet. The plan is to publish the CLI as `tokai-cli`; the `tokai` package on npm is a different project.
+> TokAi is in development, so for now you run it from source. The [online preview](https://usetokai.vercel.app) is an older version that can't read the CLI's data yet. The plan is to publish the CLI as `tokai-cli`; the `tokai` package on npm is a different project.
 
 ## Try it
 
@@ -20,10 +20,10 @@ npm run dev
 Then, in a second terminal:
 
 ```bash
-npm run cli
+npm run cli -- --site http://localhost:3000
 ```
 
-It prints a summary and opens your stats at `localhost:3000`. To look around without your own data, open the site and pick the sample.
+It prints a summary and opens your stats on your local copy of the site. To look around without your own data, open the site and pick the sample.
 
 To see the numbers without opening a browser, or to check exactly what would be passed to the site:
 

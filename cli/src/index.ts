@@ -14,8 +14,8 @@ import { createClaudeCodeAggregator } from "./claude-code";
  */
 
 const VERSION = "0.1.0";
-// TODO: switch to the production domain once it's picked (CLAUDE.md, open question 3).
-const DEFAULT_SITE = process.env.TOKAI_URL ?? "http://localhost:3000";
+// Point it at a local site with --site or TOKAI_URL.
+const DEFAULT_SITE = process.env.TOKAI_URL ?? "https://usetokai.vercel.app";
 // Windows' `start` can't pass longer URLs; past this we save a file instead.
 const MAX_URL = process.platform === "win32" ? 8000 : 1_500_000;
 
