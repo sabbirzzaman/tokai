@@ -14,11 +14,13 @@ import {
 import Link from "next/link";
 import { use, useMemo, useState } from "react";
 import { browser } from "react-dom";
+import { GateArt } from "@/components/city/gate-art";
+import { Skyline } from "@/components/city/skyline";
 import { Logo } from "@/components/logo";
 import { SampleButton } from "@/components/sample-button";
-import { Tally } from "@/components/tally";
 import { ToolAvatar } from "@/components/tool-avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { cityYear } from "@/lib/city/city";
 import { formatDay, type Period } from "@/lib/dates";
 import { formatCompact, formatInt, formatPct } from "@/lib/format";
 import { COUNTDOWN_PATH, countdownSeason, recapSeason } from "@/lib/season";
@@ -28,9 +30,8 @@ import { TOOLS } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import {
   ActivityChart,
-  Heatmap,
+  DayWindows,
   HoursStrip,
-  Legend,
   Models,
   SplitBar,
   TopProjects,
@@ -61,7 +62,8 @@ function Delta({
   period: Period;
   unit?: string;
 }) {
-  if (before === 0 && now === 0) return null;
+  // With nothing before it, every number would look like a jump.
+  if (before === 0) return null;
   const diff = now - before;
   const up = diff > 0;
   return (
@@ -81,8 +83,8 @@ function Delta({
   );
 }
 
-function Hero({ stats }: { stats: PeriodStats }) {
-  const year = stats.range.period === "year";
+function ActiveDays({ stats }: { stats: PeriodStats }) {
+  const month = stats.range.period === "month";
   return (
     <section
       aria-labelledby="active-title"
@@ -94,31 +96,20 @@ function Hero({ stats }: { stats: PeriodStats }) {
         </h2>
         <Delta now={stats.activeDays} before={stats.prev.activeDays} period={stats.range.period} />
       </div>
-      <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-2">
-        <span className="text-[clamp(5rem,14vw,8.5rem)] leading-[0.78] font-bold num">
-          {stats.activeDays}
-        </span>
-        <span className="pb-1 text-lg leading-tight text-ink-soft">
-          of {stats.elapsed} {stats.range.isCurrent ? "days so far" : "days"}
-        </span>
+      <div className={cn("mt-4 grid gap-7", month && "sm:grid-cols-[2fr_3fr] sm:gap-10")}>
+        <div>
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+            <span className="text-[clamp(4.5rem,11vw,7rem)] leading-[0.8] font-bold num">
+              {stats.activeDays}
+            </span>
+            <span className="text-lg leading-tight text-ink-soft">
+              of {stats.elapsed} {stats.range.isCurrent ? "days so far" : "days"}
+            </span>
+          </div>
+          <p className="mt-5 max-w-xl text-lg leading-snug">{headline(stats)}</p>
+        </div>
+        <DayWindows key={stats.range.title} stats={stats} />
       </div>
-      <p className="mt-4 max-w-xl text-lg leading-snug">{headline(stats)}</p>
-      {stats.marks.length > 0 && (
-        <Tally
-          key={`${stats.range.title}-${stats.marks.length}`}
-          animate
-          duration={year ? 1800 : 1100}
-          className={cn("mt-7", year ? "gap-x-2 gap-y-2" : "gap-x-3.5 gap-y-3")}
-          groupClassName={year ? "h-7 w-6.5" : "h-16 w-14"}
-          strokeWidth={year ? 6 : 5.5}
-          label={`Tally of ${stats.activeDays} active days. Each stroke is colored by the AI used most that day.`}
-          marks={stats.marks.map((m) => ({
-            color: TOOLS[m.tool].color,
-            title: `${formatDay(m.d)}: mostly ${TOOLS[m.tool].name}`,
-          }))}
-        />
-      )}
-      {stats.split.length > 1 && <Legend tools={stats.split.map((s) => s.tool)} />}
     </section>
   );
 }
@@ -175,6 +166,13 @@ function Persona({ stats, onPlay }: { stats: PeriodStats; onPlay: () => void }) 
     </section>
   );
 }
+
+/** Checked together, like the AI colors in tools.ts. */
+const TOKEN_PARTS = [
+  { key: "input", label: "In", color: "#d28e05" },
+  { key: "output", label: "Out", color: "#8a7cff" },
+  { key: "cache", label: "Cache", color: "#0f9fc4" },
+] as const;
 
 function Tiles({ stats }: { stats: PeriodStats }) {
   const t = stats.tokens;
@@ -240,18 +238,24 @@ function Tiles({ stats }: { stats: PeriodStats }) {
           {c.bar && (
             <div className="mt-3">
               <div
-                className="flex h-2 gap-0.5 overflow-hidden rounded-full"
+                className="flex h-2 gap-[2px] overflow-hidden rounded-[2px]"
                 role="img"
                 aria-label={`Input ${formatPct(pct(t.input) / 100)}, output ${formatPct(pct(t.output) / 100)}, cache ${formatPct(pct(t.cache) / 100)}`}
               >
-                <span className="bg-ink" style={{ width: `${pct(t.input)}%` }} />
-                <span className="bg-ultra" style={{ width: `${pct(t.output)}%` }} />
-                <span className="bg-[#6d5fb8]" style={{ width: `${pct(t.cache)}%` }} />
+                {TOKEN_PARTS.map((x) => (
+                  <span key={x.key} style={{ width: `${pct(t[x.key])}%`, background: x.color }} />
+                ))}
               </div>
-              <p className="mt-1.5 flex gap-3 text-xs text-ink-soft" aria-hidden>
-                <span>In {formatCompact(t.input)}</span>
-                <span>Out {formatCompact(t.output)}</span>
-                <span>Cache {formatCompact(t.cache)}</span>
+              <p
+                className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-soft"
+                aria-hidden
+              >
+                {TOKEN_PARTS.map((x) => (
+                  <span key={x.key} className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-[2px]" style={{ background: x.color }} />
+                    {x.label} {formatCompact(t[x.key])}
+                  </span>
+                ))}
               </p>
             </div>
           )}
@@ -265,13 +269,9 @@ function Tiles({ stats }: { stats: PeriodStats }) {
 function EmptyState() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-start justify-center px-5 py-20 sm:px-8">
-      <Tally
-        marks={[{ color: "#2a2a44" }, { color: "#2a2a44" }, { color: "#2a2a44" }]}
-        label="No tally yet"
-        groupClassName="h-16 w-14"
-      />
-      <h1 className="mt-8 text-5xl leading-[0.95] font-bold squeeze sm:text-6xl">
-        Nothing counted yet.
+      <GateArt className="-ml-6 h-40" />
+      <h1 className="mt-4 text-5xl leading-[0.95] font-bold squeeze sm:text-6xl">
+        Your city isn&apos;t built yet.
       </h1>
       <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-soft">
         Connect an AI to see your own numbers, or look around with a sample first.
@@ -324,13 +324,17 @@ export function Dashboard() {
   const tools = [...new Set(snap.records.map((r) => r.tool))];
   const wrapped = recapSeason(new Date());
   const countdown = countdownSeason(new Date()) !== null;
+  // The city is the year being looked at. Today's is the one the season is about.
+  const viewed = stats.range.start.getFullYear();
+  const hasDays = snap.records.some((r) => r.prompts > 0 && r.d.startsWith(`${viewed}-`));
+  const skylineYear = offset < 0 && hasDays ? viewed : cityYear(snap.records);
 
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line/70 bg-paper">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-3 sm:px-8">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-3 min-[22rem]:px-5 sm:px-8">
           <Logo />
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-0.5 min-[22rem]:gap-2">
             <Button variant="ghost" size="sm" onClick={() => setData(true)}>
               <Database aria-hidden />
               <span className="hidden sm:inline">Your data</span>
@@ -376,48 +380,41 @@ export function Dashboard() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-24 sm:px-8">
-        {wrapped && (
-          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[8px] border border-line bg-night px-5 py-4 text-white sm:px-6">
-            <p className="text-lg font-semibold">
-              Your {wrapped.year} with AI is ready.
-              <span className="ml-2 font-normal text-white/70">
-                {countdown
-                  ? "Every day a firework, all in 12 seconds."
-                  : "Months, money and your biggest projects."}
-              </span>
-            </p>
+      <Skyline
+        records={snap.records}
+        year={skylineYear}
+        title={`${snap.sample ? "A sample" : "Your"} ${skylineYear}`}
+        className="border-b border-line"
+      >
+        {wrapped?.year === skylineYear && (
+          <>
             {countdown && (
-              <Link
-                href={COUNTDOWN_PATH}
-                className={cn(buttonVariants({ variant: "light", size: "sm" }), "sm:ml-auto")}
-              >
+              <Link href={COUNTDOWN_PATH} className={buttonVariants({ variant: "light" })}>
                 <Sparkles aria-hidden /> Play the countdown
               </Link>
             )}
             <Button
               variant={countdown ? "glass" : "light"}
-              size="sm"
-              className={countdown ? undefined : "ml-auto"}
               onClick={() => {
                 setPeriod("year");
                 setOffset(wrapped.offset);
                 setStory(true);
               }}
             >
-              <Play className="fill-current" aria-hidden />{" "}
-              {countdown ? "Year recap" : "Play my year"}
+              <Play className="fill-current" aria-hidden /> Year recap
             </Button>
-          </div>
+          </>
         )}
+      </Skyline>
 
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-24 sm:px-8">
         <div className="flex flex-wrap items-center gap-2">
           {tools.map((t) => (
             <span
               key={t}
-              className="flex h-10 items-center gap-2 rounded-[4px] border border-line bg-sheet pr-4 pl-1.5 text-sm font-medium"
+              className="flex h-10 items-center gap-2 rounded-[4px] border border-line bg-sheet pr-4 pl-2 text-sm font-medium"
             >
-              <ToolAvatar tool={t} size="sm" className="rounded-full" />
+              <ToolAvatar tool={t} size="sm" />
               {TOOLS[t].name}
             </span>
           ))}
@@ -431,9 +428,9 @@ export function Dashboard() {
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[clamp(2.5rem,6vw,4rem)] leading-[0.95] font-bold squeeze">
+            <h2 className="text-[clamp(2rem,5vw,3rem)] leading-[1] font-bold squeeze">
               {stats.range.title}
-            </h1>
+            </h2>
           </div>
           <div className="flex items-center gap-2">
             <div
@@ -481,10 +478,10 @@ export function Dashboard() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
-          <Hero stats={stats} />
-          <Persona stats={stats} onPlay={() => setStory(true)} />
+        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           <ValueCard stats={stats} sample={snap.sample} />
+          <ActiveDays stats={stats} />
+          <Persona stats={stats} onPlay={() => setStory(true)} />
           <Tiles stats={stats} />
 
           <Panel
@@ -497,17 +494,6 @@ export function Dashboard() {
           <Panel id="split" title="Which AI you used">
             <SplitBar stats={stats} />
           </Panel>
-
-          {stats.range.period === "year" && (
-            <Panel
-              id="heatmap"
-              title="Your year, day by day"
-              aside={`${stats.activeDays} active days`}
-              className="lg:col-span-3"
-            >
-              <Heatmap stats={stats} />
-            </Panel>
-          )}
 
           <Panel
             id="hours"
@@ -528,7 +514,7 @@ export function Dashboard() {
               <ul className="space-y-4">
                 {stats.insights.map((x) => (
                   <li key={x} className="flex gap-3 leading-snug">
-                    <span aria-hidden className="mt-2 h-1.5 w-4 shrink-0 rounded-full bg-ultra" />
+                    <span aria-hidden className="mt-1.5 size-2.5 shrink-0 bg-neon" />
                     {x}
                   </li>
                 ))}

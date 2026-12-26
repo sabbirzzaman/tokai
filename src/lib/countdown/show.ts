@@ -49,10 +49,13 @@ export function buildShow(records: DayRecord[], year: number, today = new Date()
   if (!byDay.size) return null;
 
   const months = new Set([...byDay.keys()].map((d) => d.slice(0, 7))).size;
-  const mode = months >= MIN_MONTHS ? "months" : "weeks";
   const lastDay = new Date(year, 11, 31);
   const end = today < lastDay ? today : lastDay;
-  const first = mode === "months" ? new Date(year, 0, 1) : addDays(end, 1 - WEEKS_DAYS);
+  const recent = addDays(end, 1 - WEEKS_DAYS);
+  // The last 12 weeks only make sense when something happened in them.
+  const inRecent = [...byDay.keys()].some((d) => d >= dayKey(recent));
+  const mode = months >= MIN_MONTHS || !inRecent ? "months" : "weeks";
+  const first = mode === "months" ? new Date(year, 0, 1) : recent;
   const count = mode === "months" ? daysInYear(year) : WEEKS_DAYS;
   const totals = Array.from({ length: count }, (_, i) => byDay.get(dayKey(addDays(first, i))) ?? 0);
 

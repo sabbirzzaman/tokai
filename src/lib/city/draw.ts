@@ -106,6 +106,19 @@ export function layout(w: number, h: number, stage: number, lots: number): Layou
   };
 }
 
+/** Left edge of a building, measured from the middle of the gate. */
+const lotX = ({ half, gap, slot }: Layout, i: number) =>
+  i < half ? -gap / 2 - (half - i) * slot : gap / 2 + (i - half) * slot;
+const lotWide = (slot: number) => slot - (slot > 14 ? 4 : slot > 7 ? 2 : 1);
+
+/** The building at, or nearest to, a point along the street. */
+export function lotAt({ half, gap, slot }: Layout, w: number, x: number, count: number): number {
+  const d = x - w / 2;
+  return d < 0
+    ? Math.min(half - 1, Math.max(0, half - Math.ceil((-gap / 2 - d) / slot)))
+    : Math.min(count - 1, Math.max(half, half + Math.floor((d - gap / 2) / slot)));
+}
+
 /** Light added to what's already there. */
 function glow(ctx: Ctx, x: number, y: number, r: number, color: string, strength: number) {
   if (r < 1 || strength <= 0) return;
@@ -505,10 +518,8 @@ export function drawCity(ctx: Ctx, s: Scene) {
 
   /* The skyline, on the line the avenue starts from. */
   if (outside) {
-    const { slot, half, gap } = place;
-    const wide = slot - (slot > 14 ? 4 : slot > 7 ? 2 : 1);
-    const lotX = (i: number) =>
-      i < half ? -gap / 2 - (half - i) * slot : gap / 2 + (i - half) * slot;
+    const { slot, gap } = place;
+    const wide = lotWide(slot);
     // Ground haze behind the towers, so their shapes stand out.
     const mist = ctx.createLinearGradient(0, line - place.tall * zoom, 0, line);
     mist.addColorStop(0, alpha(PINK, 0));
@@ -524,7 +535,7 @@ export function drawCity(ctx: Ctx, s: Scene) {
     ctx.fillRect(-w, 0, w - gap / 2, h);
     ctx.fillRect(gap / 2, 0, w, h);
     city.lots.forEach((lot, i) => {
-      const x = lotX(i);
+      const x = lotX(place, i);
       if (Math.abs(x) * zoom > cx + slot * zoom) return;
       const high = height(lot, i) * place.tall;
       tower(ctx, looks[i], i, x, wide, high);
@@ -554,7 +565,7 @@ export function drawCity(ctx: Ctx, s: Scene) {
     for (const { lot, label } of city.signs) {
       const text = label.split(" ")[0];
       ctx.fillStyle = mix(looks[lot].neon, "#ffffff", 0.45);
-      ctx.fillText(room < 19 ? text[0] : text, cx + lotX(lot) * zoom, line + 9 * zoom);
+      ctx.fillText(room < 19 ? text[0] : text, cx + lotX(place, lot) * zoom, line + 9 * zoom);
     }
 
     // The road up to the gate, edged in light.
@@ -576,6 +587,43 @@ export function drawCity(ctx: Ctx, s: Scene) {
     const scale = (f / f0) * (GATE / (GATE - at));
     gate(ctx, cx, horizon + (EYE * f) / (GATE - at), place.gate * scale, s.year, family);
   }
+}
+
+/**
+ * Picks one building out of the skyline: the city dims and this one lights up,
+ * with a beam into the sky. `amount` is 0 to 1. Draw it over `drawCity`.
+ */
+export function drawPick(ctx: Ctx, s: Scene, i: number, amount: number) {
+  const { w, h, city } = s;
+  const lot = city.lots[i];
+  if (!lot || amount <= 0) return;
+  const place = layout(w, h, s.stage, city.lots.length);
+  ctx.fillStyle = `rgba(7,7,15,${0.55 * amount})`;
+  ctx.fillRect(0, 0, w, h);
+
+  const wide = Math.max(2, lotWide(place.slot));
+  const high = Math.max(3, lot.height * place.tall);
+  const lit = { ...look(i, city.lots.length, lot.height), bright: true };
+  const x = lotX(place, i);
+  // Ends below the words in the sky.
+  const beam = Math.max(24, place.tall * 1.15 - high);
+  ctx.save();
+  ctx.translate(w / 2, place.ground);
+  ctx.globalAlpha = amount;
+  const up = ctx.createLinearGradient(0, -high, 0, -high - beam);
+  up.addColorStop(0, alpha(lit.neon, 0.55));
+  up.addColorStop(1, alpha(lit.neon, 0));
+  ctx.fillStyle = up;
+  ctx.fillRect(x, -high - beam, wide, beam);
+  const down = ctx.createLinearGradient(0, 0, 0, high * 0.8);
+  down.addColorStop(0, alpha(lit.neon, 0.4));
+  down.addColorStop(1, alpha(lit.neon, 0));
+  ctx.fillStyle = down;
+  ctx.fillRect(x, 0, wide, high * 0.8);
+  glow(ctx, x + wide / 2, -high, 46, lit.neon, 0.5 * amount);
+  ctx.globalAlpha = 1;
+  if (amount > 0.4) tower(ctx, lit, i, x, wide, high);
+  ctx.restore();
 }
 
 export function drawWeather(ctx: Ctx, s: Scene) {

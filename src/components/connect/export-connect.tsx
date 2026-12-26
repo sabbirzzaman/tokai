@@ -91,7 +91,7 @@ export function ExportConnect({
         <ol className="mt-5 space-y-5">
           {guide?.steps.map((step, i) => (
             <li key={step} className="flex gap-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ultra text-lg font-bold num text-white">
+              <span className="grid size-9 shrink-0 place-items-center rounded-[4px] border-2 border-neon text-lg font-bold num text-neon">
                 {i + 1}
               </span>
               <p className="pt-1.5 leading-relaxed">{step}</p>

@@ -1,5 +1,7 @@
 import { addDays, parseDay } from "../dates";
 import type { Show } from "../countdown/show";
+import { recapSeason } from "../season";
+import type { DayRecord } from "../types";
 
 /**
  * A year as a city. Each building is a week, and the busier the week, the
@@ -11,6 +13,8 @@ import type { Show } from "../countdown/show";
 export type Lot = {
   /** Index of its first day in the show. */
   from: number;
+  /** Index of the day after its last one. */
+  to: number;
   /** 0 is an empty lot, 1 the busiest. */
   height: number;
   /** Active days in it. */
@@ -40,18 +44,19 @@ export function buildCity(show: Show): City {
     const levels = show.levels.slice(from, to);
     return {
       from,
+      to,
       volume: levels.reduce((sum, n) => sum + n * n, 0),
       days: levels.filter(Boolean).length,
     };
   });
   const top = Math.max(1, ...volumes.map((v) => v.volume));
 
-  const lots = volumes.map(({ from, volume, days }): Lot => {
+  const lots = volumes.map(({ from, to, volume, days }): Lot => {
     // A week belongs to the month its middle day is in.
     const beat = weekly
       ? addDays(start, Math.min(from + 3, show.levels.length - 1)).getMonth()
       : Math.floor(from / 7);
-    return { from, days, beat, height: volume ? Math.max(0.08, (volume / top) ** 0.7) : 0 };
+    return { from, to, days, beat, height: volume ? Math.max(0.08, (volume / top) ** 0.7) : 0 };
   });
 
   const signs: City["signs"] = [];
@@ -63,4 +68,12 @@ export function buildCity(show: Show): City {
     signs.push({ lot: i, label: `${MONTHS[d.getMonth()]} ${d.getDate()}` });
   });
   return { lots, signs };
+}
+
+/** The year to build: the one the season is about if it has days, else the latest. */
+export function cityYear(records: DayRecord[], today = new Date()): number {
+  const years = records.filter((r) => r.prompts > 0).map((r) => Number(r.d.slice(0, 4)));
+  const season = recapSeason(today)?.year;
+  if (season && (years.includes(season) || !years.length)) return season;
+  return years.length ? Math.max(...years) : today.getFullYear();
 }

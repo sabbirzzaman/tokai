@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 /**
  * Turns letters into lit glass tubes. Blurring a stroke makes it brightest
@@ -41,14 +42,19 @@ export function Tube({
 }
 
 /** The one key phrase on a screen, as a neon sign. */
-export function NeonSign({ children }: { children: ReactNode }) {
+export function NeonSign({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <>
       <svg width="0" height="0" className="absolute" aria-hidden>
         <Tube id="tube-small" size={1.9} />
         <Tube id="tube-large" size={3.1} />
       </svg>
-      <span className="mx-auto mt-1 block w-fit neon-sign pb-3 text-[1.65em] leading-[1.05]">
+      <span
+        className={cn(
+          "mx-auto mt-1 block w-fit neon-sign pb-3 text-[1.65em] leading-[1.05]",
+          className,
+        )}
+      >
         {children}
       </span>
     </>

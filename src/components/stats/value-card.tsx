@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { NeonSign } from "@/components/neon-sign";
 import { formatUsd, PLAN_PRESETS, PRICES_AS_OF } from "@/lib/pricing";
 import { formatShort } from "@/lib/dates";
 import { formatCompact, formatInt } from "@/lib/format";
@@ -23,7 +24,7 @@ function PlanPicker({ plan, sample }: { plan: number | null; sample: boolean }) 
   const chip = (selected: boolean) =>
     cn(
       "flex h-11 items-center rounded-[4px] px-4 text-sm font-medium transition-colors",
-      selected ? "bg-white text-night" : "bg-white/12 text-white hover:bg-white/20",
+      selected ? "bg-neon text-night" : "bg-wash hover:bg-line",
     );
 
   function commitCustom() {
@@ -33,9 +34,7 @@ function PlanPicker({ plan, sample }: { plan: number | null; sample: boolean }) 
 
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-white/75">
-        What do you pay for Claude Code each month?
-      </legend>
+      <legend className="text-sm font-medium">What do you pay for Claude Code each month?</legend>
       <div className="mt-3 flex flex-wrap gap-2">
         {PLAN_PRESETS.map((p) => (
           <button
@@ -55,7 +54,7 @@ function PlanPicker({ plan, sample }: { plan: number | null; sample: boolean }) 
           htmlFor={inputId}
           className={cn(
             chip(!!plan && !isPreset),
-            "gap-1 pr-2 focus-within:ring-2 focus-within:ring-white",
+            "gap-1 pr-2 focus-within:ring-2 focus-within:ring-neon",
           )}
         >
           <span aria-hidden>$</span>
@@ -83,7 +82,7 @@ function PlanPicker({ plan, sample }: { plan: number | null; sample: boolean }) 
           I pay per use
         </button>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-white/60">
+      <p className="mt-3 text-xs leading-relaxed text-ink-soft">
         {sample ? `The sample assumes a $${SAMPLE_PLAN} plan. ` : "Saved on this device only. "}
         Plan prices change, so check yours.
       </p>
@@ -123,18 +122,20 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
   return (
     <section
       aria-labelledby="value-title"
-      className="grid gap-8 rounded-[8px] bg-ultra p-6 text-white sm:p-8 lg:col-span-3 lg:grid-cols-[1.2fr_1fr] lg:gap-12"
+      className="grid gap-8 rounded-[8px] border border-line bg-night p-6 sm:p-8 lg:col-span-3 lg:grid-cols-[1.2fr_1fr] lg:gap-12"
     >
       <div>
         <h2 id="value-title" className="text-[17px] font-semibold">
           Claude Code at API prices
         </h2>
-        <p className="mt-4 text-[clamp(4rem,11vw,7rem)] leading-[0.8] font-bold num">
-          {formatUsd(v.dollars)}
+        <p>
+          <NeonSign className="mx-0 mt-3 text-[clamp(4.25rem,12vw,7.5rem)] leading-none">
+            {formatUsd(v.dollars)}
+          </NeonSign>
         </p>
-        <p className="mt-5 max-w-lg text-lg leading-snug">{line}</p>
+        <p className="mt-3 max-w-lg text-lg leading-snug">{line}</p>
         {v.dollars > 0 && v.coveredDays !== null && (
-          <p className="mt-3 max-w-lg leading-snug text-white/80">
+          <p className="mt-3 max-w-lg leading-snug text-ink-soft">
             {`This covers the ${formatInt(v.coveredDays)} ${v.coveredDays === 1 ? "day" : "days"} with full token counts${v.coveredSpan ? (v.coveredDays === 1 ? `, ${formatShort(v.coveredSpan[0])}` : `, between ${formatShort(v.coveredSpan[0])} and ${formatShort(v.coveredSpan[1])}`) : ""}. Your plan is counted for the same days only.`}
           </p>
         )}
@@ -144,20 +145,26 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
             role="img"
             aria-label={`Plan cost ${formatUsd(verdict.planCost)} compared with ${formatUsd(v.dollars)} of usage`}
           >
-            <div className="flex h-3 gap-1">
-              <span
-                className="rounded-full bg-sun"
-                style={{ width: `${Math.max(2, 100 / verdict.multiple)}%` }}
-              />
-              <span className="flex-1 rounded-full bg-white/85" />
-            </div>
-            <p className="mt-2 flex justify-between text-xs text-white/70" aria-hidden>
-              <span>Plan {formatUsd(verdict.planCost)}</span>
-              <span>Usage {formatUsd(v.dollars)}</span>
-            </p>
+            {[
+              { label: "Plan", amount: verdict.planCost, color: "bg-sun" },
+              { label: "Usage", amount: v.dollars, color: "bg-pop" },
+            ].map((x) => (
+              <div key={x.label} className="mt-1.5 flex items-center gap-3 text-sm" aria-hidden>
+                <span className="w-12 text-ink-soft">{x.label}</span>
+                <span className="h-3 flex-1">
+                  <span
+                    className={cn("block h-full min-w-0.5 rounded-r-[3px]", x.color)}
+                    style={{ width: `${(x.amount / v.dollars) * 100}%` }}
+                  />
+                </span>
+                <span className="w-16 text-right font-semibold tabular-nums">
+                  {formatUsd(x.amount)}
+                </span>
+              </div>
+            ))}
           </div>
         )}
-        <p className="mt-6 text-xs leading-relaxed text-white/60">
+        <p className="mt-6 max-w-xl text-xs leading-relaxed text-ink-soft">
           {formatCompact(v.pricedTokens)} exact tokens at Anthropic list prices from{" "}
           {asOf.format(new Date(`${PRICES_AS_OF}T12:00:00`))}, cache writes and reads included. An
           estimate, not a bill.
@@ -166,7 +173,7 @@ export function ValueCard({ stats, sample }: { stats: PeriodStats; sample: boole
             ` ${formatInt(v.daysWithoutUsage)} active ${v.daysWithoutUsage === 1 ? "day has" : "days have"} no full token counts and ${v.daysWithoutUsage === 1 ? "isn't" : "aren't"} priced, because Claude Code deletes its logs after a while.`}
         </p>
       </div>
-      <div className="self-center rounded-[8px] bg-night/30 p-5 sm:p-6">
+      <div className="self-center rounded-[4px] bg-sheet p-5 sm:p-6">
         <PlanPicker key={String(saved)} plan={plan} sample={sample && saved === null} />
       </div>
     </section>

@@ -3,9 +3,11 @@
 import { Check, Copy, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Skyline } from "@/components/city/skyline";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { parseAgentPaste, type AgentImport } from "@/lib/agent-import";
 import { AGENT_OUTPUT_FILE, AGENT_PROMPTS } from "@/lib/agent-prompt";
+import { cityYear } from "@/lib/city/city";
 import { formatShort } from "@/lib/dates";
 import { formatCompact, formatInt } from "@/lib/format";
 import { formatUsd } from "@/lib/pricing";
@@ -93,7 +95,7 @@ export function PromptConnect({
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
       <section aria-labelledby="step-copy">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-ultra text-lg font-bold num text-white">
+          <span className="grid size-9 place-items-center rounded-[4px] border-2 border-neon text-lg font-bold num text-neon">
             1
           </span>
           <h2 id="step-copy" className="text-xl font-semibold">
@@ -123,7 +125,7 @@ export function PromptConnect({
 
       <section aria-labelledby="step-paste">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-ultra text-lg font-bold num text-white">
+          <span className="grid size-9 place-items-center rounded-[4px] border-2 border-neon text-lg font-bold num text-neon">
             2
           </span>
           <h2 id="step-paste" className="text-xl font-semibold">
@@ -188,28 +190,22 @@ export function PromptConnect({
 
 export function ConnectedPanel({ value, toolName }: { value: AgentImport; toolName: string }) {
   return (
-    <div className="story-in rounded-[8px] bg-ultra p-8 text-white sm:p-10">
-      <p className="text-sm font-medium text-white/70">Connected</p>
-      <h2 className="mt-1 text-4xl leading-tight font-bold squeeze sm:text-5xl">
-        {toolName} is in.
-      </h2>
-      <div className="mt-8 [&_.text-ink-soft]:text-white/70">
-        <Summary value={value} />
-      </div>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/stats" className={buttonVariants({ variant: "light", size: "lg" })}>
-          See my stats
-        </Link>
-        <Link
-          href="/connect?tool=chatgpt"
-          className={cn(
-            buttonVariants({ size: "lg" }),
-            "[--edge:transparent] [--fill:rgb(255_255_255/0.14)] hover:[--fill:rgb(255_255_255/0.24)]",
-          )}
-        >
-          Connect another AI
-        </Link>
-      </div>
-    </div>
+    <Skyline
+      as="h2"
+      records={value.records}
+      year={cityYear(value.records)}
+      title={`${toolName} is in.`}
+      className="rounded-[8px] border border-line"
+    >
+      <Link href="/stats" className={buttonVariants({ size: "lg" })}>
+        See my stats
+      </Link>
+      <Link
+        href="/connect?tool=chatgpt"
+        className={buttonVariants({ size: "lg", variant: "outline" })}
+      >
+        Connect another AI
+      </Link>
+    </Skyline>
   );
 }

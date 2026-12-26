@@ -18,7 +18,7 @@ export function CliConnect() {
         <ol className="mt-6 space-y-3">
           {WHAT_IT_DOES.map((x, i) => (
             <li key={x} className="flex gap-3 leading-relaxed">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-wash text-sm font-bold num">
+              <span className="grid size-7 shrink-0 place-items-center rounded-[4px] bg-wash text-sm font-bold num">
                 {i + 1}
               </span>
               <span className="pt-0.5">{x}</span>
