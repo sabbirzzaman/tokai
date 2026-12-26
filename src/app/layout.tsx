@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s – TokAi",
   },
   description:
-    "See what your coding agent would cost at API prices next to what you pay, plus weekly, monthly and yearly stats across ChatGPT, Claude and your coding tools. Nothing leaves your device.",
+    "See what your coding agent would cost at API prices next to what you pay, plus weekly, monthly and yearly stats across ChatGPT, Claude and your coding tools. Your chats never leave your device.",
 };
 
 export const viewport: Viewport = {

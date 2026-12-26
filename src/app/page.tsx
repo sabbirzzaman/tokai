@@ -72,7 +72,7 @@ const FAQ = [
   },
   {
     q: "Where does my data go?",
-    a: "Nowhere. Your browser reads the file, keeps the daily totals on this device and discards the rest. You can delete everything from the dashboard at any time.",
+    a: "It stays on your device. Your browser keeps the daily totals and discards the rest, and you can delete everything from the dashboard at any time. The one exception is the share card: when you open the share screen, the numbers on the card go to our server to draw the image. Your chats and project names never do.",
   },
 ];
 
@@ -119,7 +119,7 @@ export default function Home() {
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-soft sm:text-xl">
               See what your coding agent would cost at API prices, next to what you pay. Plus
               streaks, peak hours and where your prompts go across ChatGPT, Claude and your coding
-              tools. Nothing leaves your device.
+              tools. Your chats never leave your device.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href="/connect?tool=claude-code" className={buttonVariants({ size: "lg" })}>
@@ -256,8 +256,8 @@ export default function Home() {
               </h2>
               <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/75">
                 Your browser opens the file, counts what happened and when, and throws the rest
-                away. Only daily totals are saved, on this device. There&apos;s no server copy to
-                leak.
+                away. Only daily totals are saved, on this device. Nothing you wrote is ever
+                uploaded.
               </p>
             </div>
             <div className="grid gap-4 self-center sm:grid-cols-2">

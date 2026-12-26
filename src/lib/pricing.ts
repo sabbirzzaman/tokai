@@ -5,11 +5,11 @@
  * Prices change. Update this table and PRICES_AS_OF together, and never
  * present the result as a bill: it is "what this would cost at list price".
  *
- * Source: Anthropic model pricing, checked 2026-11-28. Cache writes are 1.25x
+ * Source: Anthropic model pricing, checked 2026-12-26. Cache writes are 1.25x
  * input for the 5-minute TTL and 2x for the 1-hour TTL. Fast mode is 2x.
  */
 
-export const PRICES_AS_OF = "2026-11-28";
+export const PRICES_AS_OF = "2026-12-26";
 
 /** US dollars per million tokens. */
 export type Price = { input: number; output: number; cacheRead: number };
@@ -27,6 +27,7 @@ const PRICES: Record<string, Price> = {
   "claude-mythos-5-1": p(10, 50, 0.25),
   "claude-fable-5": p(10, 50, 1),
   "claude-mythos-5": p(10, 50, 1),
+  "claude-opus-5-6": p(4, 20, 0.2),
   "claude-opus-5-5": p(4, 20, 0.2),
   "claude-opus-5": p(5, 25),
   "claude-opus-4-8": p(5, 25),
@@ -35,6 +36,7 @@ const PRICES: Record<string, Price> = {
   "claude-opus-4-5": p(5, 25),
   "claude-opus-4-1": p(15, 75),
   "claude-opus-4": p(15, 75),
+  "claude-sonnet-5-6": p(2, 10, 0.1),
   "claude-sonnet-5-5": p(2, 10, 0.1),
   "claude-sonnet-5": p(2, 10),
   "claude-sonnet-4-6": p(3, 15),

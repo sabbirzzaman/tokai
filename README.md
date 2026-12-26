@@ -4,7 +4,7 @@
 
 You also get active days, streaks, peak hours, top projects, a recap to tap through and a card to share.
 
-> TokAi is in development, so for now you run it from source. The [online preview](https://usetokai.vercel.app) is an older version that can't read the CLI's data yet. The plan is to publish the CLI as `tokai-cli`; the `tokai` package on npm is a different project.
+> TokAi is new and in active development. The site is at [usetokai.vercel.app](https://usetokai.vercel.app). The CLI will be on npm as `tokai-cli`; until then, run it from source as shown below. The `tokai` package on npm is a different project.
 
 ## Try it
 

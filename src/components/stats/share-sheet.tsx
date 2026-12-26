@@ -165,7 +165,8 @@ export function ShareSheet({
                 Share your {stats.range.title}
               </DialogTitle>
               <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-                The card has numbers only. No project names, chat titles or anything you wrote.
+                The card has numbers only. No project names, chat titles or anything you wrote. Our
+                server draws the image, so the numbers on it are sent there.
               </DialogDescription>
             </div>
 
