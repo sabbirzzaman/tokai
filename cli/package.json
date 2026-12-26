@@ -1,6 +1,6 @@
 {
   "name": "tokai-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Counts how you use your coding agents. Reads local logs, outputs daily totals only.",
   "keywords": [
     "claude-code",

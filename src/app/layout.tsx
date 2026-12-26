@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { SITE } from "@/lib/brand";
+import { Chakra_Petch, JetBrains_Mono, Tilt_Neon } from "next/font/google";
+import { CursorTag } from "@/components/cursor-tag";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+const chakra = Chakra_Petch({
+  variable: "--font-chakra",
   subsets: ["latin"],
-  axes: ["opsz", "wdth"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const tilt = Tilt_Neon({
+  variable: "--font-tilt",
+  subsets: ["latin"],
 });
 
 const jetbrains = JetBrains_Mono({
@@ -14,6 +21,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(`https://${SITE}`),
   title: {
     default: "TokAi: is your AI plan worth it?",
     template: "%s – TokAi",
@@ -23,13 +31,16 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f5f9",
+  themeColor: "#07070f",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${jetbrains.variable} h-full`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html lang="en" className={`${chakra.variable} ${tilt.variable} ${jetbrains.variable} h-full`}>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <CursorTag />
+      </body>
     </html>
   );
 }

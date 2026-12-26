@@ -26,6 +26,11 @@ export type Tool = {
   onColor: string;
 };
 
+/**
+ * The colors are checked as a set against the dark panels: neighbors in this
+ * order can be told apart with any kind of color vision. Stacked charts keep
+ * this order. Check the whole set again before changing one.
+ */
 export const TOOLS: Record<ToolId, Tool> = {
   "claude-code": {
     id: "claude-code",
@@ -35,7 +40,7 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "exact",
     status: "ready",
-    color: "#3D2BFF",
+    color: "#324DFE",
     onColor: "#FFFFFF",
   },
   codex: {
@@ -46,7 +51,7 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "exact",
     status: "soon",
-    color: "#A3195B",
+    color: "#B005AD",
     onColor: "#FFFFFF",
   },
   "gemini-cli": {
@@ -57,7 +62,7 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "exact",
     status: "soon",
-    color: "#B85F00",
+    color: "#AF4803",
     onColor: "#FFFFFF",
   },
   cursor: {
@@ -68,8 +73,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "exact",
     status: "soon",
-    color: "#0E8C7A",
-    onColor: "#FFFFFF",
+    color: "#0DAEAB",
+    onColor: "#07070F",
   },
   copilot: {
     id: "copilot",
@@ -79,7 +84,7 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "prompt",
     accuracy: "partial",
     status: "soon",
-    color: "#2E6B45",
+    color: "#05773B",
     onColor: "#FFFFFF",
   },
   chatgpt: {
@@ -90,8 +95,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "export",
     accuracy: "estimated",
     status: "ready",
-    color: "#FF4D8D",
-    onColor: "#191541",
+    color: "#F10E73",
+    onColor: "#07070F",
   },
   claude: {
     id: "claude",
@@ -101,8 +106,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "export",
     accuracy: "estimated",
     status: "ready",
-    color: "#9C8CFF",
-    onColor: "#191541",
+    color: "#A37AFF",
+    onColor: "#07070F",
   },
   gemini: {
     id: "gemini",
@@ -112,8 +117,8 @@ export const TOOLS: Record<ToolId, Tool> = {
     method: "export",
     accuracy: "estimated",
     status: "soon",
-    color: "#FFB21E",
-    onColor: "#191541",
+    color: "#C78B09",
+    onColor: "#07070F",
   },
 };
 

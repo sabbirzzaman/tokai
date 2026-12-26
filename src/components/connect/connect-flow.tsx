@@ -24,18 +24,17 @@ function ToolChip({ tool, selected }: { tool: Tool; selected: boolean }) {
       replace
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "flex h-11 shrink-0 items-center gap-2 rounded-full border pr-4 pl-1.5 text-[15px] font-medium transition-colors",
-        selected ? "border-ink bg-ink text-white" : "border-line bg-sheet hover:border-ink/40",
+        "flex h-11 shrink-0 items-center gap-2.5 border-2 px-4 font-tube text-lg transition-colors",
+        selected
+          ? "border-[#8feaff] bg-[#0a1a26] text-neon shadow-[0_0_20px_rgb(47_230_255/0.3),inset_0_0_14px_rgb(47_230_255/0.18)]"
+          : isAvailable(tool)
+            ? "border-line bg-sheet text-ink hover:border-[#6f74a8]"
+            : "border-line bg-night text-[#878cb4] hover:border-[#6f74a8] hover:text-ink",
       )}
     >
-      <ToolAvatar
-        tool={tool.id}
-        size="sm"
-        className={cn("rounded-full", !isAvailable(tool) && !selected && "opacity-45")}
-      />
       {tool.name}
       {!isAvailable(tool) && (
-        <span className={cn("text-xs", selected ? "text-white/60" : "text-ink-soft")}>Soon</span>
+        <span className="font-sans text-xs font-semibold text-ink-soft">Soon</span>
       )}
     </Link>
   );
@@ -43,9 +42,9 @@ function ToolChip({ tool, selected }: { tool: Tool; selected: boolean }) {
 
 function ComingSoon({ tool }: { tool: Tool }) {
   return (
-    <div className="rounded-[32px] bg-sheet p-8 sm:p-10">
-      <Clock className="size-8 text-ultra" aria-hidden />
-      <h2 className="mt-5 max-w-xl text-4xl leading-tight font-bold tracking-[-0.03em] squeeze">
+    <div className="rounded-[8px] bg-sheet p-8 sm:p-10">
+      <Clock className="size-8 text-neon" aria-hidden />
+      <h2 className="mt-5 max-w-xl text-4xl leading-tight font-bold squeeze">
         {tool.name} is coming soon.
       </h2>
       <p className="mt-3 max-w-xl leading-relaxed text-ink-soft">
@@ -78,12 +77,12 @@ function Steps({ current }: { current: 1 | 2 | 3 }) {
           >
             <span
               className={cn(
-                "grid size-6 place-items-center rounded-full text-[13px] font-bold num",
+                "grid size-6 place-items-center rounded-[4px] text-[13px] font-bold num",
                 state === "todo"
                   ? "bg-wash text-ink-soft"
                   : state === "done"
-                    ? "bg-mint text-ink"
-                    : "bg-ultra text-white",
+                    ? "bg-mint text-night"
+                    : "bg-neon text-night",
               )}
             >
               {n}
@@ -120,7 +119,7 @@ export function ConnectFlow() {
         <div className="flex items-center gap-4">
           <ToolAvatar tool={toolId} size="lg" />
           <div>
-            <h1 className="text-4xl leading-none font-bold tracking-[-0.035em] squeeze sm:text-5xl">
+            <h1 className="text-4xl leading-none font-bold squeeze sm:text-5xl">
               Connect {tool.name}
             </h1>
             <p className="mt-2 text-ink-soft">
@@ -135,22 +134,19 @@ export function ConnectFlow() {
         {isAvailable(tool) && <AccuracyBadge accuracy={tool.accuracy} />}
       </div>
 
-      <nav
-        aria-label="Choose an AI"
-        className="-mx-5 mt-8 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0"
-      >
+      <nav aria-label="Choose an AI" className="-mx-5 mt-4 overflow-x-auto p-5 sm:-mx-8 sm:px-8">
         <div className="flex w-max gap-2">
-          {CHAT_TOOLS.map((t) => (
+          {CODE_TOOLS.map((t) => (
             <ToolChip key={t.id} tool={t} selected={t.id === toolId} />
           ))}
           <span aria-hidden className="mx-1 w-px self-stretch bg-line" />
-          {CODE_TOOLS.map((t) => (
+          {CHAT_TOOLS.map((t) => (
             <ToolChip key={t.id} tool={t} selected={t.id === toolId} />
           ))}
         </div>
       </nav>
 
-      <div className="mt-10">
+      <div className="mt-6">
         {done ? (
           <ConnectedPanel value={done} toolName={tool.name} />
         ) : !isAvailable(tool) ? (
@@ -168,7 +164,7 @@ export function ConnectFlow() {
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                 <span
                   aria-hidden
-                  className="grid size-8 place-items-center rounded-full bg-wash text-xl leading-none transition-transform group-open:rotate-45"
+                  className="grid size-8 place-items-center rounded-[4px] bg-wash text-xl leading-none transition-transform group-open:rotate-45"
                 >
                   +
                 </span>

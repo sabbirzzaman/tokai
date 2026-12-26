@@ -7,7 +7,7 @@ export const AGENT_OUTPUT_FILE = "~/tokai-claude-code.json";
  * local logs and writes back only daily numbers.
  *
  * Fallback for people who can't run the CLI. Keep its rules in step with
- * cli/src/claude-code.ts, which is the tested version.
+ * cli/src/claude-code.ts and cli/src/history.ts, which are the tested version.
  *
  * Claude Code log shape (verified against real logs 2026-11-28):
  * ~/.claude/projects/<project>/<session>.jsonl, one JSON event per line.
@@ -27,6 +27,8 @@ Count per local calendar day (use my computer's time zone on each line's "timest
 - models: per message.model (add " fast" to the name when usage.speed is "fast"): n = unique replies, in, out, cr as above, cw5 = usage.cache_creation.ephemeral_5m_input_tokens, cw1 = usage.cache_creation.ephemeral_1h_input_tokens (if that split is missing, put all of cache_creation_input_tokens in cw5).
 - projects: prompts per project, where the project is the last folder name of "cwd".
 - h: 24 numbers, prompts in each local hour (0 to 23).
+
+Older days: also read ~/.claude/history.jsonl if it exists. Each line has "display", "timestamp" (milliseconds), "project" (a path) and "sessionId". Count prompts, sessions, projects and h per day from it, skipping lines whose "display" is empty, starts with "!" or is a slash command like "/clear". For a day missing above, add it with zero tokens and empty "models". For a day in both, never add the two: if this file has more prompts, use its prompts, projects and h, keep the tokens from above, and add "partial":true if the count above was under half of it.
 
 Privacy rules: never print, quote or summarize message text, code, file contents or full file paths. Only folder names and model names may appear.
 

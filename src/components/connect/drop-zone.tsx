@@ -33,9 +33,9 @@ export function DropZone({ title, hint, accept, onFile, disabled, compact }: Pro
         if (file && !disabled) onFile(file);
       }}
       className={cn(
-        "relative flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed text-center transition-colors",
+        "relative flex flex-col items-center justify-center rounded-[8px] border-2 border-dashed text-center transition-colors",
         compact ? "gap-3 px-5 py-7" : "min-h-80 gap-4 px-6 py-10",
-        over ? "border-ultra bg-ultra/6" : "border-ink/15 bg-sheet",
+        over ? "border-neon bg-ultra/6" : "border-ink/15 bg-sheet",
         disabled && "opacity-60",
       )}
     >

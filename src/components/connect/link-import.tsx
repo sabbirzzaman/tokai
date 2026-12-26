@@ -1,15 +1,21 @@
 "use client";
 
-import { Check, LoaderCircle, ShieldCheck } from "lucide-react";
+import { LoaderCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Skyline } from "@/components/city/skyline";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { parseAgentJson, type AgentImport } from "@/lib/agent-import";
+import { cityYear } from "@/lib/city/city";
 import { IMPORT_HASH_KEY } from "@/lib/payload";
+import { COUNTDOWN_PATH, COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
 import { importDays } from "@/lib/store";
 import { TOOLS } from "@/lib/tools";
+import { cn } from "@/lib/utils";
 import { Summary } from "./prompt-connect";
+
+const PAGE = "mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8";
 
 type State =
   | { kind: "reading" }
@@ -89,7 +95,7 @@ export function LinkImport() {
   if (state.kind === "reading") {
     return (
       <div className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
-        <LoaderCircle className="size-8 animate-spin text-ultra" aria-hidden />
+        <LoaderCircle className="size-8 animate-spin text-neon" aria-hidden />
         <p className="text-lg font-semibold">Reading your totals on this device</p>
       </div>
     );
@@ -97,13 +103,13 @@ export function LinkImport() {
 
   if (state.kind !== "ready") {
     return (
-      <div className="max-w-2xl">
-        <h1 className="text-5xl leading-[0.95] font-bold tracking-[-0.04em] squeeze">
+      <div className={cn(PAGE, "pt-10 lg:pt-16")}>
+        <h1 className="text-5xl leading-[0.95] font-bold squeeze">
           {state.kind === "empty" ? "Nothing to import here." : "That link didn't work."}
         </h1>
         <p
           role={state.kind === "error" ? "alert" : undefined}
-          className="mt-4 text-lg leading-relaxed text-ink-soft"
+          className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-soft"
         >
           {state.kind === "empty"
             ? "This page opens when you run npx tokai-cli in a terminal. It reads your coding agent's logs and sends the totals here."
@@ -122,39 +128,57 @@ export function LinkImport() {
   }
 
   const { value } = state;
+  const countdown =
+    countdownSeason(new Date()) !== null &&
+    value.records.some((r) => r.prompts > 0 && r.d.startsWith(`${COUNTDOWN_YEAR}-`));
+  const saveAndGo = (path: string) => {
+    importDays(value.records);
+    firstRead = null;
+    router.push(path);
+  };
+  const year = cityYear(value.records);
   return (
-    <div className="max-w-3xl">
-      <p className="flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
-        <Check className="size-4" aria-hidden /> Read from your link, on this device
-      </p>
-      <h1 className="mt-3 text-[clamp(2.75rem,7vw,4.5rem)] leading-[0.92] font-bold tracking-[-0.04em] squeeze">
-        Your {TOOLS[value.tool].name} totals are here.
-      </h1>
-      <div className="mt-10 rounded-[28px] bg-sheet p-6 shadow-[0_1px_0_#dfddec] sm:p-8">
-        <Summary value={value} />
-      </div>
-      <div className="mt-5 flex gap-3 rounded-[18px] bg-mint/15 p-4 text-sm leading-relaxed">
-        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#0b7a55]" aria-hidden />
-        <p>
-          Only daily numbers, model names and folder names. They&apos;ll be saved in this browser.
-          Days you&apos;ve imported before are replaced, not added twice.
-        </p>
-      </div>
-      <div className="mt-8 flex flex-wrap gap-3">
+    <>
+      <Skyline
+        records={value.records}
+        year={year}
+        title={`Your ${year} is a city.`}
+        className="border-y border-line"
+      >
+        {countdown && (
+          <Button size="lg" onClick={() => saveAndGo(COUNTDOWN_PATH)}>
+            Save and play my {COUNTDOWN_YEAR}
+          </Button>
+        )}
         <Button
           size="lg"
-          onClick={() => {
-            importDays(value.records);
-            firstRead = null;
-            router.push("/stats");
-          }}
+          variant={countdown ? "outline" : "default"}
+          onClick={() => saveAndGo("/stats")}
         >
-          Add to my stats
+          {countdown ? "Save and see my stats" : "Save to my stats"}
         </Button>
-        <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
-          Don&apos;t save
-        </Link>
+      </Skyline>
+      <div className={cn(PAGE, "grid gap-10 pt-10 lg:grid-cols-[1.4fr_1fr] lg:gap-14")}>
+        <section aria-labelledby="read-title">
+          <h2 id="read-title" className="mb-6 text-xl font-semibold">
+            Everything we read from {TOOLS[value.tool].name}
+          </h2>
+          <Summary value={value} />
+        </section>
+        <div className="self-start">
+          <div className="flex gap-3 rounded-[4px] bg-mint/15 p-5 leading-relaxed">
+            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
+            <p>
+              It&apos;s only daily numbers, model names and folder names, and nothing is saved until
+              you say so. Then it stays in this browser. Days you&apos;ve imported before are
+              updated, not added twice.
+            </p>
+          </div>
+          <Link href="/" className={cn(buttonVariants({ variant: "ghost" }), "mt-3")}>
+            Don&apos;t save
+          </Link>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
