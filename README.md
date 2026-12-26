@@ -20,6 +20,8 @@ To check exactly what would be passed to the site, without opening a browser:
 npx tokai-cli --json
 ```
 
+To count once a day in the background and keep tokens that Claude Code would delete, run `npx tokai-cli track`. The totals stay in `~/.tokai` on your computer.
+
 Run `npx tokai-cli --help` for all options. The `tokai` package on npm is a different project.
 
 ## What works today

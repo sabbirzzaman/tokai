@@ -8,6 +8,22 @@ npx tokai-cli
 
 It reads the logs and prompt history Claude Code keeps on your computer, prints a summary and opens your stats at [usetokai.vercel.app](https://usetokai.vercel.app). Needs Node.js 20 or newer.
 
+## Count every day
+
+Claude Code deletes its detailed logs after 30 days by default, and the token counts go with them. To keep them, let TokAi count once a day in the background:
+
+```bash
+npx tokai-cli track
+```
+
+| Command   | What it does                                                                |
+| --------- | --------------------------------------------------------------------------- |
+| `track`   | Turns on the daily count. To update it: `npx tokai-cli@latest track`        |
+| `status`  | Shows whether it works and what's saved                                     |
+| `untrack` | Turns it off and keeps the saved totals. Add `--delete` to delete those too |
+
+It uses your computer's own scheduler (launchd, systemd or cron, or Task Scheduler) and saves daily totals in `~/.tokai`. Nothing is uploaded, and it never updates itself.
+
 ## Privacy
 
 - It outputs daily numbers, model names and project folder names. Never messages, code or file contents.
@@ -24,6 +40,6 @@ It reads the logs and prompt history Claude Code keeps on your computer, prints 
 | `--site <url>` | Open a different TokAi site, such as a local copy       |
 | `--tz <zone>`  | Time zone for days and hours (default: this computer's) |
 
-Claude Code deletes its detailed logs after 30 days by default. Active days and prompts still go back further, because its prompt history is kept, but tokens and dollars may only cover the last month. Raise `cleanupPeriodDays` in `~/.claude/settings.json` to keep more.
+Claude Code deletes its detailed logs after 30 days by default. Active days and prompts still go back further, because its prompt history is kept, but tokens and dollars may only cover the last month. Run `npx tokai-cli track` to keep them from now on.
 
 Source and issues: [github.com/sabbirzzaman/tokai](https://github.com/sabbirzzaman/tokai). MIT license.

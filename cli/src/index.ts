@@ -1,12 +1,13 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { IMPORT_HASH_KEY, type PayloadV2 } from "../../src/lib/payload";
-import { formatUsd, totalTokens, usageCost } from "../../src/lib/pricing";
-import { createClaudeCodeAggregator } from "./claude-code";
-import { createHistoryAggregator, mergeHistory } from "./history";
+import { formatUsd } from "../../src/lib/pricing";
+import { readClaudeCode } from "./read";
+import { mergeDays, readState, saveDays, savedDays, updateState } from "./saved";
+import { summarize } from "./summary";
+import { collect, FIX, problem, status, track, untrack } from "./track";
 
 /**
  * `npx tokai-cli`: reads coding-agent logs on this machine, adds them up into
@@ -14,7 +15,7 @@ import { createHistoryAggregator, mergeHistory } from "./history";
  * travel in the URL fragment (after #), which browsers never send to a server.
  */
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 // Point it at a local site with --site or TOKAI_URL.
 const DEFAULT_SITE = process.env.TOKAI_URL ?? "https://usetokai.vercel.app";
 // Windows' `start` can't pass longer URLs; past this we save a file instead.
@@ -22,11 +23,17 @@ const MAX_URL = process.platform === "win32" ? 8000 : 1_500_000;
 
 const HELP = `tokai ${VERSION}: count how you use your coding agents. Numbers only.
 
-Usage: npx tokai-cli [options]
+Usage: npx tokai-cli [command] [options]
 
 Reads Claude Code's local logs and prompt history, adds them up per day and
 opens your stats.
 Message text, code and file contents never go into the output.
+
+Commands:
+  (none)         Count now and open your stats
+  track          Count once a day in the background, and keep the totals
+  status         Show whether tracking works and what's saved
+  untrack        Turn tracking off. Add --delete to delete the saved totals
 
 Options:
   --out <file>   Save the totals as JSON instead of opening the browser
@@ -85,72 +92,6 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-/** Claude Code keeps logs in ~/.claude, or wherever CLAUDE_CONFIG_DIR points. */
-function claudeRoots(): string[] {
-  const roots = new Set<string>();
-  for (const dir of (process.env.CLAUDE_CONFIG_DIR ?? "").split(",")) {
-    if (dir.trim()) roots.add(path.resolve(dir.trim()));
-  }
-  roots.add(path.join(os.homedir(), ".claude"));
-  roots.add(path.join(os.homedir(), ".config", "claude"));
-  return [...roots].filter((r) => fs.existsSync(r));
-}
-
-function listJsonl(dir: string, out: string[] = []): string[] {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) listJsonl(p, out);
-    else if (entry.isFile() && entry.name.endsWith(".jsonl")) out.push(p);
-  }
-  return out;
-}
-
-/**
- * Yields a file's lines, split on "\n" only. (node:readline also splits on
- * U+2028 and U+2029, which JSON allows raw inside strings, so it would cut
- * some log lines in half.)
- */
-async function* lines(file: string): AsyncGenerator<string> {
-  let rest = "";
-  for await (const chunk of fs.createReadStream(file, { encoding: "utf8" })) {
-    const parts = (rest + chunk).split("\n");
-    rest = parts.pop() ?? "";
-    yield* parts;
-  }
-  if (rest) yield rest;
-}
-
-async function readClaudeCode(tz: string) {
-  const roots = claudeRoots();
-  const under = (name: string) =>
-    roots.map((r) => path.join(r, name)).filter((p) => fs.existsSync(p));
-  const files = under("projects").flatMap((d) => listJsonl(d));
-  const histories = under("history.jsonl");
-  const agg = createClaudeCodeAggregator({ timeZone: tz });
-  const past = createHistoryAggregator({ timeZone: tz });
-  let skipped = 0;
-  const read = async (file: string, add: (event: unknown) => void) => {
-    for await (const line of lines(file)) {
-      if (!line.trim()) continue;
-      let event: unknown;
-      try {
-        event = JSON.parse(line);
-      } catch {
-        skipped++;
-        continue;
-      }
-      add(event);
-    }
-  };
-  for (const file of files) await read(file, agg.add);
-  for (const file of histories) await read(file, past.add);
-  return {
-    found: files.length + histories.length > 0,
-    skipped,
-    days: mergeHistory(agg.result(), past.result()),
-  };
-}
-
 function openUrl(url: string): Promise<boolean> {
   const [cmd, args] =
     process.platform === "darwin"
@@ -171,17 +112,41 @@ function openUrl(url: string): Promise<boolean> {
 const int = new Intl.NumberFormat("en-US");
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
+async function runCommand(command: string, args: string[]) {
+  const everything = command === "untrack" && args[0] === "--delete";
+  const extra = args[everything ? 1 : 0];
+  if (extra === "-h" || extra === "--help") return void process.stdout.write(HELP);
+  if (extra) fail(`${command} doesn't take ${extra}. Run with --help to see options.`);
+  if (command === "track") return track(VERSION);
+  if (command === "status") return status();
+  if (command === "untrack") return untrack(everything);
+  if (command === "collect") return collect(); // For the scheduler, so not in the help.
+  fail(`Unknown command ${command}. Run with --help to see commands.`);
+}
+
 async function main() {
+  const [command, ...rest] = process.argv.slice(2);
+  if (command && !command.startsWith("-")) return runCommand(command, rest);
+
   const o = parseArgs(process.argv.slice(2));
   const log = (s = "") => (o.json ? process.stderr : process.stdout).write(s + "\n");
 
-  const cc = await readClaudeCode(o.tz);
-  if (!cc.found) {
+  const at = Date.now();
+  const cc = await readClaudeCode({ tz: o.tz, configDir: process.env.CLAUDE_CONFIG_DIR });
+  // Saved days are split at this computer's midnight, so they don't fit another zone.
+  const ownZone = o.tz === Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tracking = readState().tracking !== undefined;
+  const saved = ownZone ? savedDays("claude-code") : [];
+  if (!cc.found && !saved.length) {
     fail(
       "No Claude Code logs found in ~/.claude. If you keep them elsewhere, set CLAUDE_CONFIG_DIR.",
     );
   }
-  const days = cc.days;
+  let days = mergeDays(saved, cc.days);
+  if (tracking && ownZone) {
+    days = saveDays("claude-code", cc.days);
+    updateState({ counted: at });
+  }
   if (!days.length) fail("Found Claude Code's folder, but no activity in it yet.");
 
   const payload: PayloadV2 = {
@@ -198,22 +163,7 @@ async function main() {
   }
 
   // Summary in the terminal, so people see the numbers before anything opens.
-  const prompts = days.reduce((s, d) => s + d.prompts, 0);
-  const active = days.filter((d) => d.prompts > 0).length;
-  let tokens = 0;
-  let value = 0;
-  const unpriced = new Set<string>();
-  const withTokens = days.filter((d) => Object.keys(d.models).length > 0 && !d.partial).length;
-  for (const d of days) {
-    for (const [model, u] of Object.entries(d.models)) {
-      tokens += totalTokens(u);
-      const c = usageCost(model, u);
-      // Leftover tokens from a mostly deleted day aren't a real total.
-      if (d.partial) continue;
-      if (c === null) unpriced.add(model);
-      else value += c;
-    }
-  }
+  const { prompts, active, withTokens, tokens, value, unpriced } = summarize(days);
 
   log();
   log(`  Claude Code, ${days[0].d} to ${days[days.length - 1].d}`);
@@ -224,9 +174,12 @@ async function main() {
   if (withTokens < active) {
     log(`  The dollars cover ${int.format(withTokens)} of those days. Claude Code deletes its`);
     log("  detailed logs after 30 days unless you raise cleanupPeriodDays in its settings.");
+    if (!tracking) log("  To keep every day's tokens from now on: npx tokai-cli track");
   }
-  if (unpriced.size) log(`  (not priced: ${[...unpriced].join(", ")})`);
+  if (unpriced.length) log(`  (not priced: ${unpriced.join(", ")})`);
   if (cc.skipped) log(`  Skipped ${int.format(cc.skipped)} unreadable log lines.`);
+  const wrong = problem();
+  if (wrong) log(`  Daily tracking has a problem. ${wrong} ${FIX}`);
   log();
 
   const json = JSON.stringify(payload);
