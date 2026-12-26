@@ -8,37 +8,23 @@ import {
   use,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
   type RefObject,
 } from "react";
 import { browser } from "react-dom";
+import { useCity } from "@/components/city/use-city";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { buildCity } from "@/lib/city/city";
 import { APPROACH, drawCity, drawWeather, layout, RISE, WALK, type Scene } from "@/lib/city/draw";
 import { canvasFont } from "@/lib/countdown/render";
-import { buildShow } from "@/lib/countdown/show";
 import { formatInt } from "@/lib/format";
-import { sampleRecords } from "@/lib/sample";
-import { useTokAi } from "@/lib/store";
 
 type Phase = "outside" | "walking" | "arrived";
 
 const EnterContext = createContext<() => void>(() => undefined);
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** The person's own city when they have one, otherwise a sample. */
-function useCity(year: number) {
-  const { own } = useTokAi();
-  return useMemo(() => {
-    const mine = buildShow(own, year);
-    const show = mine ?? buildShow(sampleRecords(), year);
-    return show && { show, city: buildCity(show), mine: mine !== null };
-  }, [own, year]);
-}
 
 function CityScene({
   year,

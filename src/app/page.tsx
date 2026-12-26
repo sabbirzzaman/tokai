@@ -1,32 +1,36 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
-import { Check, Lock, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { CityHero, EnterButton } from "@/components/city/city-hero";
+import { CopyCommand } from "@/components/copy-command";
 import { SendLink } from "@/components/countdown/send-link";
+import { Checkpoint } from "@/components/home/checkpoint";
+import { Postcard } from "@/components/home/postcard";
+import { SignStreet } from "@/components/home/sign-street";
+import { SampleTerminal } from "@/components/home/terminal";
 import { Logo } from "@/components/logo";
 import { NeonSign } from "@/components/neon-sign";
 import { SampleButton } from "@/components/sample-button";
 import { SiteHeader } from "@/components/site-header";
-import { AccuracyBadge, ToolAvatar } from "@/components/tool-avatar";
 import { buttonVariants } from "@/components/ui/button";
-import { CLI_COMMAND, CLI_TOOLS } from "@/lib/agent-prompt";
-import { isAvailable } from "@/lib/availability";
+import { CLI_COMMAND } from "@/lib/agent-prompt";
 import { COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
-import { CHAT_TOOLS, CODE_TOOLS, type Tool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
+
+const REPO = "https://github.com/sabbirzzaman/tokai";
 
 const STEPS = [
   {
-    title: "Pick your AI",
-    body: "ChatGPT, Claude, Gemini, or the coding agent you live in. Start with one and add the rest later.",
+    title: "Run it",
+    body: "It reads Claude Code's logs and prompt history on your computer. No account, and all it needs is Node.js 20 or newer.",
   },
   {
-    title: "Bring your history",
-    body: "Run npx tokai-cli for your coding agent, or drop in a chat export. It's read on your device.",
+    title: "Check the totals",
+    body: "They're printed before anything opens, so you see your numbers first.",
   },
   {
-    title: "See what it's worth",
-    body: "Your usage priced at API rates next to your plan, plus streaks, peak hours and where your prompts went.",
+    title: "Walk in",
+    body: "Your browser opens your stats: your year at API prices next to your plan, streaks and peak hours. The city on this page becomes yours.",
   },
 ];
 
@@ -34,6 +38,10 @@ const FAQ = [
   {
     q: "How is the dollar number worked out?",
     a: "Coding agents log exact token counts per model. TokAi prices them at the public API list prices, cache reads and writes included, and compares that with the plan you say you pay for. It's what the same usage would cost on pay-as-you-go, not a bill.",
+  },
+  {
+    q: "Why do the dollars cover fewer days than my activity?",
+    a: "Claude Code deletes its detailed logs after 30 days unless you raise cleanupPeriodDays in its settings. Your prompt history stays, so TokAi can still count your active days and prompts, but only the days with full logs can be priced. It always says how many days the dollars cover.",
   },
   {
     q: "Why can't I just sign in with my AI account?",
@@ -53,35 +61,6 @@ const FAQ = [
   },
 ];
 
-function ToolRow({ tool }: { tool: Tool }) {
-  const soon = !isAvailable(tool);
-  return (
-    <li>
-      <Link
-        href={`/connect?tool=${tool.id}`}
-        className="group flex min-h-16 items-center gap-4 px-5 py-3 transition-colors hover:bg-paper"
-      >
-        <ToolAvatar tool={tool.id} className={cn(soon && "opacity-45")} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-semibold">{tool.name}</span>
-          <span className="block text-sm text-ink-soft">
-            {tool.method === "export"
-              ? "Upload an export file"
-              : CLI_TOOLS.includes(tool.id)
-                ? "Run one command"
-                : "Read from its local logs"}
-          </span>
-        </span>
-        {soon ? (
-          <span className="text-sm text-ink-soft">Coming soon</span>
-        ) : (
-          <AccuracyBadge accuracy={tool.accuracy} />
-        )}
-      </Link>
-    </li>
-  );
-}
-
 function Command() {
   return (
     <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-ink pointer-coarse:hidden">
@@ -95,6 +74,8 @@ function Command() {
 }
 
 const HEADLINE = "text-[clamp(2.5rem,6vw,5rem)] leading-[1.04] font-semibold text-balance squeeze";
+const SECTION = "mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-28";
+const TITLE = "max-w-3xl text-4xl leading-[1.05] font-semibold text-balance squeeze sm:text-5xl";
 const LEAD = "mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-balance text-ink/80";
 
 function Hero() {
@@ -152,197 +133,133 @@ export default async function Home() {
   cacheLife("hours");
   const today = new Date();
   const season = countdownSeason(today) !== null;
+  const year = season ? COUNTDOWN_YEAR : today.getFullYear();
   return (
     <>
       <main className="flex-1">
-        <CityHero year={season ? COUNTDOWN_YEAR : today.getFullYear()}>
+        <CityHero year={year}>
           <SiteHeader />
           {season ? <SeasonHero /> : <Hero />}
         </CityHero>
 
-        {/* How it works */}
         <section
           id="how"
           data-cursor="Speedrunner"
-          className="scroll-mt-8 border-y border-line bg-sheet"
+          className="scroll-mt-4 border-t border-line bg-paper"
         >
-          <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
-            <h2 className="max-w-2xl text-4xl leading-[1] font-bold squeeze sm:text-5xl">
-              Three steps, about two minutes.
-            </h2>
-            <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="relative">
-                  <span className="block text-7xl leading-none font-bold num text-neon">
-                    {i + 1}
-                  </span>
-                  <h3 className="mt-4 text-xl font-semibold">{s.title}</h3>
-                  <p className="mt-2 max-w-xs leading-relaxed text-ink-soft">{s.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Supported AIs */}
-        <section
-          id="pick"
-          data-cursor="Collector"
-          className="mx-auto w-full max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 sm:py-24"
-        >
-          <div className="grid gap-10">
-            <div>
-              <h2 className="text-4xl leading-[1] font-bold squeeze sm:text-5xl">
-                Pick the AIs you use.
-              </h2>
-              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-soft">
-                Coding agents keep exact logs on your computer, so one command gets you exact
-                numbers, priced at API rates. Chat apps can&apos;t count their own history, so their
-                official export files are the honest source: they make a great year in review.
-              </p>
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              {[
-                { title: "Chat apps", sub: "Connect with an export file", tools: CHAT_TOOLS },
-                {
-                  title: "Coding agents",
-                  sub: "Connect with one command",
-                  tools: CODE_TOOLS,
-                },
-              ].map((g) => (
-                <div
-                  key={g.title}
-                  className="overflow-hidden rounded-[8px] border border-line bg-sheet"
-                >
-                  <div className="px-5 pt-5 pb-3">
-                    <h3 className="text-lg font-semibold">{g.title}</h3>
-                    <p className="text-sm text-ink-soft">{g.sub}</p>
-                  </div>
-                  <ul className="divide-y divide-line border-t border-line">
-                    {g.tools.map((t) => (
-                      <ToolRow key={t.id} tool={t} />
-                    ))}
-                  </ul>
-                </div>
-              ))}
+          <div className={SECTION}>
+            <h2 className={TITLE}>One command builds it.</h2>
+            <div className="mt-12 grid items-center gap-12 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
+              <SampleTerminal today={today} />
+              <ol className="space-y-8">
+                {STEPS.map((s, i) => (
+                  <li key={s.title} className="flex gap-5">
+                    <span className="w-6 shrink-0 text-3xl leading-none font-semibold num text-pop">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <h3 className="text-xl leading-tight font-semibold">{s.title}</h3>
+                      <p className="mt-2 leading-relaxed text-ink-soft">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </section>
 
-        {/* Privacy */}
+        <section id="pick" data-cursor="Collector" className="scroll-mt-4 bg-paper">
+          <div className={cn(SECTION, "sm:pt-8")}>
+            <h2 className={TITLE}>Claude Code is open. More signs are going up.</h2>
+            <p className="mt-5 mb-14 max-w-2xl text-lg leading-relaxed text-ink-soft">
+              Each AI keeps its history differently, so a sign only lights up once we&apos;ve
+              checked its real format.
+            </p>
+            <SignStreet />
+          </div>
+        </section>
+
         <section
           id="privacy"
           data-cursor="Secret keeper"
-          className="scroll-mt-8 bg-night text-white"
+          className="scroll-mt-4 border-y border-line bg-night"
         >
-          <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_1fr]">
-            <div>
-              <Lock className="size-8 text-sun" aria-hidden />
-              <h2 className="mt-6 text-4xl leading-[1] font-bold squeeze sm:text-6xl">
-                Your chats stay in this tab.
-              </h2>
-              <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/75">
-                Your browser opens the file, counts what happened and when, and throws the rest
-                away. Only daily totals are saved, on this device. Nothing you wrote is ever
-                uploaded.
-              </p>
-            </div>
-            <div className="grid gap-4 self-center sm:grid-cols-2">
-              <div className="rounded-[8px] bg-white/8 p-6">
-                <h3 className="font-semibold">TokAi counts</h3>
-                <ul className="mt-4 space-y-3 text-white/80">
-                  {[
-                    "Days and hours you were active",
-                    "Prompts and sessions",
-                    "Token totals",
-                    "Model and project names",
-                    "Your plan price, if you add it",
-                  ].map((x) => (
-                    <li key={x} className="flex gap-3">
-                      <Check className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
-                      {x}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-[8px] bg-white/8 p-6">
-                <h3 className="font-semibold">TokAi never keeps</h3>
-                <ul className="mt-4 space-y-3 text-white/80">
-                  {[
-                    "What you wrote",
-                    "What the AI replied",
-                    "Your code or files",
-                    "Your account details",
-                  ].map((x) => (
-                    <li key={x} className="flex gap-3">
-                      <X className="mt-0.5 size-5 shrink-0 text-pop" aria-hidden />
-                      {x}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Share */}
-        <section
-          data-cursor="Show-off"
-          className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-2"
-        >
-          <div className="order-2 lg:order-1">
-            {/* eslint-disable-next-line @next/next/no-img-element -- generated PNG, not a static asset */}
-            <img
-              src="/api/card?sample=1&theme=pop"
-              alt="Sample share card showing the month's AI coding value at API prices compared with a $200 plan, active days, prompts, streak, peak hour and which AIs were used"
-              width={1080}
-              height={1350}
-              className="mx-auto w-full max-w-sm -rotate-2 rounded-[8px] shadow-[0_40px_80px_-40px_rgba(25,21,65,0.5)]"
-              loading="lazy"
-            />
-          </div>
-          <div className="order-1 lg:order-2">
-            <h2 className="text-4xl leading-[1] font-bold squeeze sm:text-5xl">
-              Made for the group chat.
+          <div className={SECTION}>
+            <h2 className={cn(TITLE, "mx-auto text-center")}>
+              Only the counts get through the gate.
             </h2>
-            <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-soft">
-              Every week, month and year comes with a recap you can tap through and a card you can
-              post: what your AI was worth, how often you showed up, and when. Only numbers
-              you&apos;ve already seen.
+            <div className="mt-14">
+              <Checkpoint />
+            </div>
+            <p className="mx-auto mt-14 max-w-2xl text-center text-lg leading-relaxed text-ink-soft">
+              Model and folder names are the only words in there, and it&apos;s all kept in your
+              browser, not on a server. Don&apos;t take our word for it:{" "}
+              <a href={REPO} className="text-neon underline underline-offset-4 hover:text-ink">
+                read the code
+              </a>
+              .
             </p>
-            <SampleButton className="mt-8" size="lg">
-              Play the sample recap
-            </SampleButton>
           </div>
         </section>
 
-        {/* FAQ */}
-        <section data-cursor="Curious mind" className="border-t border-line bg-sheet">
-          <div className="mx-auto w-full max-w-3xl px-5 py-20 sm:px-8">
-            <h2 className="text-4xl leading-[1] font-bold squeeze">Questions</h2>
-            <div className="mt-8 divide-y divide-line border-y border-line">
+        <section data-cursor="Show-off" className="bg-paper">
+          <div
+            className={cn(SECTION, "grid items-center gap-12 lg:grid-cols-[1fr_1.7fr] lg:gap-16")}
+          >
+            <div>
+              <h2 className={TITLE}>No two cities look alike.</h2>
+              <p className="mt-5 text-lg leading-relaxed text-ink-soft">
+                The week you shipped, the holiday you took, the month you went quiet: it all shows
+                in the skyline. Send yours to a friend and compare.
+              </p>
+              <SampleButton className="mt-8" size="lg" variant="outline">
+                Look around with sample data
+              </SampleButton>
+            </div>
+            <Postcard year={year} />
+          </div>
+        </section>
+
+        <section data-cursor="Curious mind" className="border-t border-line bg-paper">
+          <div className={cn(SECTION, "grid gap-10 lg:grid-cols-[1fr_1.7fr] lg:gap-16")}>
+            <h2 className={TITLE}>Questions</h2>
+            <div className="divide-y divide-line border-y border-line">
               {FAQ.map((f) => (
-                <details key={f.q} className="group py-1">
-                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-lg text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                <details key={f.q} className="group">
+                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-3 text-lg font-semibold transition-colors group-open:text-neon hover:text-neon [&::-webkit-details-marker]:hidden">
                     {f.q}
-                    <span
+                    <Plus
                       aria-hidden
-                      className="grid size-8 shrink-0 place-items-center rounded-full bg-wash text-xl leading-none transition-transform group-open:rotate-45"
-                    >
-                      +
-                    </span>
+                      className="size-5 shrink-0 text-pop transition-transform duration-200 group-open:rotate-45"
+                    />
                   </summary>
-                  <p className="pb-5 leading-relaxed text-ink-soft">{f.a}</p>
+                  <p className="max-w-2xl pb-6 leading-relaxed text-ink-soft">{f.a}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
+
+        <section data-cursor="City planner" className="border-t border-line bg-night">
+          <div className={cn(SECTION, "text-center")}>
+            <h2 className={cn(TITLE, "mx-auto")}>Your year is already on your computer.</h2>
+            <p className="mt-5 text-lg text-ink-soft">
+              If you use Claude Code, the city is there. This just draws it.
+            </p>
+            <CopyCommand className="mx-auto mt-9 max-w-lg pointer-coarse:hidden" />
+            <SendLink size="lg" className="mt-9 hidden pointer-coarse:inline-flex" />
+          </div>
+        </section>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-4 px-5 py-10 text-sm text-ink-soft sm:px-8">
-        <Logo />
-        <p>Counts how you use AI. Never reads what you said.</p>
+      <footer className="border-t border-line bg-night">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-4 px-5 py-8 text-sm text-ink-soft sm:px-8">
+          <Logo />
+          <p>Counts how you use AI. Never reads what you said.</p>
+          <a href={REPO} className="py-2 hover:text-ink sm:ml-auto">
+            Code on GitHub
+          </a>
+        </div>
       </footer>
     </>
   );

@@ -6,7 +6,15 @@ import type { ReactNode } from "react";
  * the rest stays colored glass. Then a tight glow, and faint light in the air.
  * `size` is about a quarter of the stroke's width.
  */
-function Tube({ id, size }: { id: string; size: number }) {
+export function Tube({
+  id,
+  size,
+  color = "#ff2b84",
+}: {
+  id: string;
+  size: number;
+  color?: string;
+}) {
   return (
     <filter id={id} x="-30%" y="-60%" width="160%" height="220%" colorInterpolationFilters="sRGB">
       <feGaussianBlur in="SourceAlpha" stdDeviation={size} result="round" />
@@ -15,7 +23,7 @@ function Tube({ id, size }: { id: string; size: number }) {
       </feComponentTransfer>
       <feFlood floodColor="#fff3f9" />
       <feComposite in2="middle" operator="in" result="core" />
-      <feFlood floodColor="#ff2b84" />
+      <feFlood floodColor={color} />
       <feComposite in2="SourceAlpha" operator="in" result="glass" />
       <feGaussianBlur in="glass" stdDeviation={size * 1.4} result="near" />
       <feGaussianBlur in="glass" stdDeviation={size * 7} result="air" />

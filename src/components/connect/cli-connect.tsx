@@ -1,9 +1,5 @@
-"use client";
-
-import { Check, Copy, RefreshCw, ShieldCheck, Terminal } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { CLI_COMMAND } from "@/lib/agent-prompt";
+import { RefreshCw, ShieldCheck } from "lucide-react";
+import { CopyCommand } from "@/components/copy-command";
 
 const WHAT_IT_DOES = [
   "Reads Claude Code's logs and prompt history in ~/.claude on your computer",
@@ -12,32 +8,13 @@ const WHAT_IT_DOES = [
 ];
 
 export function CliConnect() {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(CLI_COMMAND);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   return (
     <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
       <section aria-labelledby="cli-title">
         <h2 id="cli-title" className="text-xl font-semibold">
           Run this in any terminal
         </h2>
-        <div className="mt-5 flex items-center gap-3 rounded-[8px] border border-line bg-night py-3 pr-3 pl-6 text-white">
-          <Terminal className="size-5 shrink-0 text-white/50" aria-hidden />
-          <code className="flex-1 font-mono text-[clamp(1.1rem,3vw,1.5rem)]">{CLI_COMMAND}</code>
-          <Button variant="light" onClick={copy} aria-live="polite">
-            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
+        <CopyCommand className="mt-5" />
         <ol className="mt-6 space-y-3">
           {WHAT_IT_DOES.map((x, i) => (
             <li key={x} className="flex gap-3 leading-relaxed">

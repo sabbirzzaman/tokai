@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { SAMPLE_DAY } from "./sample-day";
 import { parseAgentJson, parseAgentPaste } from "./agent-import";
 import { periodValue, planVerdict } from "./value";
 
@@ -104,5 +105,21 @@ describe("planVerdict", () => {
     assert.deepEqual(year.coveredSpan, ["2026-12-01", "2026-12-10"]);
     assert.equal(year.daysWithoutUsage, 2);
     assert.ok(Math.abs(year.planMonths - 10 / 30.44) < 1e-9);
+  });
+});
+
+describe("the sample day on the landing page", () => {
+  it("is a real, consistent day in the command's format", () => {
+    const parsed = parseAgentJson({
+      tokai: 2,
+      tool: "claude-code",
+      tz: "UTC",
+      via: "cli 0.2.0",
+      days: [SAMPLE_DAY],
+    });
+    assert.ok(parsed.ok, parsed.ok ? "" : parsed.error);
+    const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
+    assert.equal(sum(SAMPLE_DAY.h), SAMPLE_DAY.prompts);
+    assert.equal(sum(Object.values(SAMPLE_DAY.projects)), SAMPLE_DAY.prompts);
   });
 });
