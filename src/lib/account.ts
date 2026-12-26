@@ -45,7 +45,8 @@ export function client(): Promise<SupabaseClient> {
 
 let cache: { saved: string | null; account: Account | null } | null = null;
 
-function getAccount(): Account | null {
+/** Who is logged in on this browser right now. Components use useAccount. */
+export function getAccount(): Account | null {
   const saved = localStorage.getItem(SESSION_KEY);
   if (cache?.saved !== saved) cache = { saved, account: accountFrom(saved) };
   return cache.account;

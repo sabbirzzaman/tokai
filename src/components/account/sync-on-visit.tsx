@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useAccount } from "@/lib/account";
+import { getAccount, useAccount } from "@/lib/account";
 import { clearSyncedUnless } from "@/lib/store";
 
 const AGAIN_AFTER = 10 * 60_000;
@@ -10,6 +10,9 @@ const AGAIN_AFTER = 10 * 60_000;
 export function SyncOnVisit() {
   const user = useAccount()?.id;
   useEffect(() => {
+    // While a page starts up, useAccount says nobody is logged in. Believing it
+    // would delete the saved stats on every visit.
+    if (getAccount()?.id !== user) return;
     clearSyncedUnless(user);
     if (!user) return;
     let last = 0;
