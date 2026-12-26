@@ -1,28 +1,34 @@
 import { SITE } from "../brand";
-import { drawLogo, drawNeon } from "../canvas-art";
+import { drawLogo } from "../canvas-art";
 import { buildCity } from "../city/city";
 import {
+  alpha as tint,
   APPROACH,
+  dimSign,
   drawCity,
   drawWeather,
   layout,
-  LEAD,
   LENGTH,
+  lightOf,
   MARCH_HORIZON,
+  mix,
   RISE,
   type Scene,
 } from "../city/draw";
 import { formatInt } from "../format";
-import { beats, type Beat, type Show } from "./show";
+import { drawBeams, makeBeams, prepareBeams } from "./beams";
+import { drawHologram, drawReflection, prepare, type Hologram } from "./hologram";
+import { beats, type Show } from "./show";
 
 /**
  * Draws one frame of the countdown. The player, the still image and the video
  * all go through here, so they always match. Same inputs, same picture.
  *
- * Before 0 you stand at the gate of a dark city. From 0 to 12 s you walk
- * through it, one gate a second. The buildings of that month (or week) light
- * up, and every active day goes off as a firework. At 12 s you come out, and
- * the whole skyline is lit under the new year. The picture settles by END.
+ * Before 0 the city has no power and you stand at its gate. From 0 to 12 s you
+ * walk down the avenue. Each second is a hologram of the number and a month
+ * (or week) whose buildings get their power back. Just before 12 s everything
+ * cuts out. Then the power surges back: the whole skyline is lit, and every
+ * active day is a beam of light under the new year. It settles by END.
  *
  * Sizes are CSS pixels: scale the context first for dense screens.
  */
@@ -31,15 +37,17 @@ export const COUNT = 12;
 export const END = 16;
 /** Seconds before the count when the walk to the gate begins. */
 export const RUN_UP = APPROACH;
+/** When the power cuts out, for the last moment before midnight. */
+export const CUT = COUNT - 0.4;
 
-const PINK = "#ff2b84";
+const CYAN = "#35dcff";
+const PINK = "#ff4a9b";
 const INK = "#eef0fb";
 const SOFT = "#c3c7e2";
 const SUN = "#ffc83d";
 const NIGHT = "#07070f";
-const COLORS = ["#35dcff", "#ff4a9b", "#ffc83d", "#9a8cff", "#ffffff", "#ff8a4c"];
 
-export type Fonts = { text: string; tube: string };
+export type Fonts = { text: string };
 
 export type Frame = {
   w: number;
@@ -58,26 +66,11 @@ export type Frame = {
   poster?: { title: string; line: string };
   /** Stays outside the gate: nothing moves, the city just lights up. */
   calm?: boolean;
-  /** Leaves out the rain and traffic, for a picture that `drawRest` goes over. */
+  /** Leaves out what never stands still, for a picture that `drawRest` goes over. */
   dry?: boolean;
 };
 
 type Ctx = CanvasRenderingContext2D;
-
-type Burst = {
-  /** When it goes off during the count, and again over the skyline. */
-  at: number;
-  again: number;
-  /** Where in the sky, 0 to 1. */
-  x: number;
-  y: number;
-  level: number;
-  /** The building it's launched from. */
-  lot: number;
-  color: string;
-  color2: string;
-  seed: number;
-};
 
 /** Repeatable pseudo-random number from 0 to 1. */
 function rnd(i: number, salt: number): number {
@@ -88,57 +81,21 @@ function rnd(i: number, salt: number): number {
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 const easeOut = (p: number) => 1 - Math.pow(1 - clamp(p), 3);
 
-/** Avenue covered in a second, which is also the distance between two gates. */
-const PACE = LENGTH / COUNT;
-
 /** How far down the avenue the camera is at a moment of the count. */
 export function camera(t: number): number {
   if (t <= 0) return Math.max(0, 1 + t / RUN_UP) ** 2.2;
-  // Speeds up in the last second, to leave the last gate exactly on zero.
-  return 1 + PACE * Math.min(t, COUNT) + LEAD * clamp(t - (COUNT - 1)) ** 2;
+  return 1 + (LENGTH / COUNT) * Math.min(t, COUNT);
 }
 
 function makePlan(show: Show) {
   const city = buildCity(show);
-  const list = beats(show);
-
-  // The buildings of a second come on one after the other, just before their fireworks.
+  // The buildings of a second come on one after the other.
   const lightAt = city.lots.map(() => 0);
   for (let b = 0; b < COUNT; b++) {
     const mine = city.lots.flatMap((lot, i) => (lot.beat === b ? [i] : []));
-    mine.forEach((i, k) => (lightAt[i] = b + (0.65 * k) / mine.length));
+    mine.forEach((i, k) => (lightAt[i] = b + 0.06 + (0.4 * k) / mine.length));
   }
-
-  const bursts: Burst[] = [];
-  list.forEach((beat, i) => {
-    let k = 0;
-    for (let day = beat.from; day < beat.to; day++) {
-      const level = show.levels[day];
-      if (!level) continue;
-      const c = Math.floor(rnd(day, 1) * COLORS.length);
-      bursts.push({
-        at: i + 0.3 + (0.6 * k) / Math.max(1, beat.active - 1),
-        again: COUNT + 0.15 + rnd(day, 3) * 1.6,
-        // Fixed steps that never bunch up, so neighbouring days land apart.
-        x: (0.5 + bursts.length * 0.754878 + rnd(day, 2) * 0.16) % 1,
-        y: (0.5 + bursts.length * 0.56984 + rnd(day, 4) * 0.16) % 1,
-        level,
-        lot: city.lots.findIndex((lot) => day >= lot.from && day < lot.to),
-        color: COLORS[c],
-        color2: COLORS[(c + 1 + Math.floor(rnd(day, 5) * 4)) % COLORS.length],
-        seed: day,
-      });
-      k++;
-    }
-  });
-
-  const name = (b: Beat) =>
-    show.mode === "months" ? b.caption.slice(0, 3) : b.caption.replace("Week of ", "");
-  const gates = [
-    ...list.map((b, i) => ({ z: 1 + LEAD + PACE * i, label: name(b) })),
-    { z: 1 + LEAD + LENGTH, label: String(show.year + 1) },
-  ];
-  return { city, beats: list, bursts, lightAt, gates };
+  return { city, beats: beats(show), beams: makeBeams(show, city), lightAt };
 }
 
 const cache = new WeakMap<Show, ReturnType<typeof makePlan>>();
@@ -149,81 +106,11 @@ export function plan(show: Show) {
   return made;
 }
 
-/** A firework: streaks of light with bright tips. `age` null draws it fully open and still. */
-function drawBurst(
-  ctx: Ctx,
-  b: Burst,
-  x: number,
-  y: number,
-  r: number,
-  age: number | null,
-  strength = 1,
-) {
-  const rays = 8 + b.level * 2;
-  const open = age === null ? 1 : easeOut(age / 0.5);
-  const fade = strength * (age === null ? 0.9 : clamp(1 - (age / 1.5) ** 2));
-  if (fade <= 0 || r < 1) return;
-  const fall = age === null ? 0 : r * 0.2 * age * age;
-  const from = age === null ? 0.42 : 0.1 + 0.72 * easeOut(age / 1.2);
-
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  // Its light on the air around it, strongest as it goes off.
-  const light = fade * (age === null ? 0.1 : 0.1 + 0.4 * clamp(1 - age / 0.35));
-  const air = ctx.createRadialGradient(x, y, 0, x, y, r * 1.5);
-  air.addColorStop(0, b.color);
-  air.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.globalAlpha = light;
-  ctx.fillStyle = air;
-  ctx.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3);
-
-  ctx.globalAlpha = fade;
-  ctx.lineCap = "round";
-  const dot = Math.max(0.5, r * 0.018);
-  ctx.lineWidth = Math.max(0.7, r * 0.024);
-  for (const second of [false, true]) {
-    ctx.strokeStyle = second ? b.color2 : b.color;
-    ctx.beginPath();
-    for (let i = 0; i < rays; i++) {
-      if ((i % 3 === 0) !== second) continue;
-      const a = ((i + rnd(b.seed + i, 6) * 0.5) / rays) * Math.PI * 2;
-      const len = r * open * (0.76 + rnd(b.seed + i, 7) * 0.32);
-      const inner = Math.min(from, 0.94) * len;
-      ctx.moveTo(x + Math.cos(a) * inner, y + Math.sin(a) * inner + fall * 0.7);
-      ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len + fall);
-    }
-    ctx.stroke();
-  }
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  for (let i = 0; i < rays; i++) {
-    const a = ((i + rnd(b.seed + i, 6) * 0.5) / rays) * Math.PI * 2;
-    const len = r * open * (0.76 + rnd(b.seed + i, 7) * 0.32);
-    const [px, py] = [x + Math.cos(a) * len, y + Math.sin(a) * len + fall];
-    ctx.moveTo(px + dot, py);
-    ctx.arc(px, py, dot, 0, Math.PI * 2);
-  }
-  ctx.fill();
-  ctx.restore();
-}
-
-/** A rocket on its way from a roof. `k` is how far it has come, 0 to 1. */
-function drawRocket(ctx: Ctx, from: [number, number], to: [number, number], k: number) {
-  const p = easeOut(k);
-  const q = Math.max(0, p - 0.22 * (1.3 - k));
-  const point = (n: number) =>
-    [from[0] + (to[0] - from[0]) * n, from[1] + (to[1] - from[1]) * n] as const;
-  const [hx, hy] = point(p);
-  const [tx, ty] = point(q);
-  const trail = ctx.createLinearGradient(tx, ty, hx, hy);
-  trail.addColorStop(0, "rgba(255,200,120,0)");
-  trail.addColorStop(1, "rgba(255,240,210,0.9)");
-  ctx.strokeStyle = trail;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(tx, ty);
-  ctx.lineTo(hx, hy);
-  ctx.stroke();
+/** How much power a building has at a moment of the count. Above 1 is a flash. */
+export function power(t: number, on: number): number {
+  const since = t - on;
+  if (since < 0 || t >= CUT) return 0;
+  return since < 0.08 ? (since / 0.08) * 1.7 : 1 + 0.7 * clamp(1 - (since - 0.08) / 0.5);
 }
 
 /** Centered text at the largest size that fits, up to `size`. */
@@ -244,32 +131,34 @@ function say(
   ctx.globalAlpha = clamp(alpha);
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  // Dark air behind the letters, so they stay readable over the fireworks.
+  // Dark air behind the letters, so they stay readable over the lights.
   ctx.shadowColor = NIGHT;
-  ctx.shadowBlur = fitted * 0.5 * (ctx.getTransform().a || 1);
+  ctx.shadowBlur = fitted * 0.6 * (ctx.getTransform().a || 1);
   ctx.fillStyle = color;
   ctx.fillText(s, f.w / 2, y);
   ctx.fillText(s, f.w / 2, y);
   ctx.restore();
 }
 
-/** Where the words go, from the top down. */
+/** Where the number and the words go. */
 function words(f: Frame) {
   const top = f.top ?? 0;
   const tall = f.h - (f.inset ?? 0);
-  const u = Math.min(f.w, (tall - top) * 0.78);
-  // The count shares its height with the gates coming up below it.
-  const c = Math.min(f.w, (tall - top) * 0.64);
-  const number = top + c * 0.43;
-  const title = top + u * 0.07;
-  const year = title + u * 0.38;
-  const total = year + u * 0.125;
-  return {
-    u,
-    count: { u: c, number, caption: number + c * 0.12, sub: number + c * 0.185 },
-    end: { title, year, total, money: total + u * 0.062 },
-    bottom: total + u * (f.show.dollars === null ? 0.04 : 0.1),
-  };
+  const horizon = f.h * MARCH_HORIZON;
+  const c = Math.min(f.w, f.h * 0.8);
+  const u = Math.min(f.w, (tall - top) * 0.95);
+  const title = top + u * 0.06;
+  const high = Math.min(f.w * 0.26, u * 0.3);
+  const foot = title + high + u * 0.075;
+  const end = { u, title, high, foot, total: foot + u * 0.1, money: foot + u * 0.158 };
+  const count = f.calm
+    ? { u, high, foot }
+    : {
+        u: c,
+        high: Math.min(c * 0.5, (horizon - top) * 0.8),
+        foot: top + (horizon - top) * 0.86,
+      };
+  return { count, end, horizon };
 }
 
 /** The skyline from outside the gate, at the bottom of the picture. */
@@ -288,130 +177,242 @@ function outside(f: Frame): Omit<Scene, "light" | "march"> {
   };
 }
 
-function drawCount(ctx: Ctx, f: Frame) {
-  const beat = plan(f.show).beats[Math.floor(f.t)];
+/** The number of a second, 0 to 11. */
+function numberSign(f: Frame, second: number): Hologram {
   const { count } = words(f);
-  const { u } = count;
-  const into = f.t % 1;
-  const pop = f.calm ? 1 : 1 + 0.16 * (1 - easeOut(into / 0.28));
-  drawNeon(
-    ctx,
-    String(COUNT - Math.floor(f.t)),
-    f.w / 2,
-    count.number,
-    u * 0.46,
-    PINK,
-    f.fonts.tube,
-    { center: true, pop },
-  );
-  say(ctx, f, beat.caption, count.caption, u * 0.08, SUN);
-  const days = `${beat.active} ${beat.active === 1 ? "day" : "days"}`;
-  say(ctx, f, beat.active ? days : "a quiet one", count.sub, u * 0.05, INK, { weight: 600 });
+  return {
+    text: String(COUNT - second),
+    font: f.fonts.text,
+    x: f.w / 2,
+    foot: count.foot,
+    high: count.high,
+    from: CYAN,
+    to: mix(lightOf((second + 0.5) / COUNT), PINK, 0.25),
+  };
 }
 
-/** The whole city from outside, with every day in the sky. */
+/** Next year, over the skyline. */
+function yearSign(f: Frame): Hologram {
+  const { foot, high } = words(f).end;
+  const text = String(f.show.year + 1);
+  return { text, font: f.fonts.text, x: f.w / 2, foot, high, from: CYAN, to: PINK };
+}
+
+/** The number, its month, and how much of the city has power. */
+function drawCount(ctx: Ctx, f: Frame) {
+  const { count } = words(f);
+  const { u, foot } = count;
+  const second = clamp(Math.floor(f.t), 0, COUNT - 1);
+  const into = f.t - second;
+  const off = f.calm ? 0 : clamp((f.t - CUT + 0.14) / 0.14);
+  const sign = numberSign(f, second);
+  if (f.calm) {
+    drawHologram(ctx, { ...sign, light: clamp(into / 0.25) });
+  } else {
+    // Breaks up as it changes, and once more, lightly, on the way.
+    const glitch = into < 0.24 ? 1 - into / 0.24 : into > 0.62 && into < 0.7 ? 0.35 : 0;
+    drawHologram(ctx, {
+      ...sign,
+      glitch: Math.max(glitch, off),
+      seed: Math.floor(f.t * 18),
+      light: clamp((f.t + 0.1) / 0.1) * (off < 1 ? 1 : 0),
+      open: 1 - 0.97 * off ** 2,
+      scan: f.t,
+    });
+    // The next one is made ahead, between two changes.
+    if (into > 0.4) prepare(ctx, second < COUNT - 1 ? numberSign(f, second + 1) : yearSign(f));
+  }
+
+  const alpha = 1 - off;
+  if (f.t < 0 || alpha <= 0) return;
+  say(ctx, f, plan(f.show).beats[second].caption, foot + u * 0.09, u * 0.066, "#ffffff", { alpha });
+  const bar = u * 0.36;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < COUNT; i++) {
+    ctx.fillStyle = i <= second ? lightOf(i / (COUNT - 1)) : "rgba(120,125,170,0.28)";
+    const x = f.w / 2 - bar / 2 + (i * bar) / COUNT;
+    ctx.fillRect(x, foot + u * 0.125, bar / COUNT - 3, u * 0.014);
+  }
+  ctx.restore();
+}
+
+/** Draws next year. `seconds` runs on after the end, for a glitch now and then. */
+function drawYear(ctx: Ctx, f: Frame, seconds: number | null) {
+  const since = f.t - COUNT;
+  const on = f.calm ? 1 : clamp((since - 0.3) / 0.18);
+  const start = f.calm ? 0 : clamp(1 - (since - 0.3) / 0.7);
+  const hiccup = seconds !== null && seconds % 7 < 0.2 ? 0.5 : 0;
+  drawHologram(ctx, {
+    ...yearSign(f),
+    glitch: since < 1.1 ? start : hiccup,
+    seed: Math.floor((seconds ?? f.t) * 18),
+    light: f.calm ? clamp(since / 0.4) : on,
+    open: 0.03 + 0.97 * easeOut(on),
+  });
+}
+
+/** The whole city from outside: dark before the count, and all lit after it. */
 function drawSkyline(ctx: Ctx, f: Frame) {
-  const { bursts, lightAt } = plan(f.show);
+  const { beams, city, lightAt } = plan(f.show);
   const done = f.t >= COUNT;
   const since = f.t - COUNT;
   const base = outside(f);
-  const place = layout(f.w, f.h - (base.lift ?? 0), base.stage, base.city.lots.length);
+  const place = layout(f.w, f.h - (base.lift ?? 0), base.stage, city.lots.length);
+  const half = city.lots.length / 2;
   const scene: Scene = {
     ...base,
     sign: String(f.show.year + (done ? 1 : 0)),
-    light: done ? () => 1.3 : (i) => clamp((f.t - lightAt[i]) / 0.3),
+    light: (i) => {
+      if (f.calm) return done ? 1.4 : clamp((f.t - lightAt[i]) / 0.3);
+      // The power comes back from the gate outward.
+      const on = since - (Math.abs(i + 0.5 - half) / half) * 0.6;
+      return on < 0 ? 0 : 1.4 + 0.6 * clamp(1 - on / 0.5);
+    },
   };
 
+  const scale = ctx.getTransform().a || 1;
   ctx.save();
   if (done && !f.calm) {
-    // Still stepping back as you come out of the gate.
+    // Still stepping back as the lights come on.
     const zoom = 1 + 0.3 * (1 - easeOut(since / 1.6));
     ctx.translate(f.w / 2, place.ground);
     ctx.scale(zoom, zoom);
     ctx.translate(-f.w / 2, -place.ground);
   }
   drawCity(ctx, scene);
+  if (done) drawBeams(ctx, beams, { city, place, w: f.w, h: f.h }, scale, since, f.calm);
   ctx.restore();
   if (!f.dry) drawWeather(ctx, { ...scene, t: f.calm ? 30 : 30 + Math.max(0, f.t) });
-
-  const w = words(f);
-  const high = (f.top ?? 0) * (f.brand ? 1.1 : 0.5);
-  const low = place.ground - place.tall;
-  // Smaller when there are more of them, so a full year still has dark sky in it.
-  const room = Math.sqrt((f.w * (low - high)) / Math.max(24, bursts.length));
-  for (const b of bursts) {
-    const age = f.t - (done && !f.calm ? b.again : b.at);
-    if (age < 0) continue;
-    const x = f.w * (0.03 + b.x * 0.94);
-    const y = high + b.y * (low - high);
-    const r = room * (0.2 + 0.06 * b.level) * (0.65 + 0.95 * rnd(b.seed, 9) ** 2);
-    const behind = y < w.bottom + r * 0.4 && Math.abs(x - f.w / 2) < w.u * 0.5 + r * 0.4;
-    const grow = f.calm ? 1 : 0.2 + 0.8 * easeOut(age / 0.45);
-    const flare = f.calm ? clamp(age / 0.4) : 1 + 0.6 * clamp(1 - age / 0.5);
-    drawBurst(ctx, b, x, y, r * grow, null, (behind ? 0.3 : 0.95) * Math.min(1.05, flare));
-  }
-
   if (!done) return;
-  const { u, end } = w;
+
+  const { u, title, high, foot, total, money } = words(f).end;
   const { show } = f;
   const late = (from: number) => (f.calm ? 1 : clamp((since - from) / 0.5));
-  const title = f.poster?.title ?? `${f.sample ? "A sample" : "My"} ${show.year} with AI`;
-  say(ctx, f, title, end.title, u * 0.058, INK, { weight: 600, alpha: late(0.4) });
-  drawNeon(ctx, String(show.year + 1), f.w / 2, end.year, u * 0.4, PINK, f.fonts.tube, {
-    center: true,
-    pop: f.calm ? 1 : 1 + 0.25 * (1 - easeOut(since / 0.5)),
-  });
-  const total =
+  // Darker air behind the words.
+  ctx.save();
+  ctx.translate(f.w / 2, foot - high * 0.35);
+  ctx.scale(1, f.h > f.w ? 0.62 : 0.5);
+  const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, high * 2.7);
+  shade.addColorStop(0, tint(NIGHT, 0.86));
+  shade.addColorStop(0.55, tint(NIGHT, 0.66));
+  shade.addColorStop(1, tint(NIGHT, 0));
+  ctx.globalAlpha = late(0.1);
+  ctx.fillStyle = shade;
+  ctx.fillRect(-high * 2.7, -high * 2.7, high * 5.4, high * 5.4);
+  ctx.restore();
+
+  if (!f.dry) drawYear(ctx, f, null);
+  const heading = f.poster?.title ?? `${f.sample ? "A sample" : "My"} ${show.year} with AI`;
+  say(ctx, f, heading, title, u * 0.05, INK, { weight: 600, alpha: late(0.7) });
+  const line =
     f.poster?.line ??
     `${formatInt(show.days)} ${show.days === 1 ? "day" : "days"}. ${formatInt(show.prompts)} ${show.prompts === 1 ? "prompt" : "prompts"}.`;
-  say(ctx, f, total, end.total, u * 0.078, SUN, { alpha: late(0.6) });
-  if (show.dollars !== null && !f.poster) {
+  say(ctx, f, line, total, u * 0.066, SUN, { alpha: late(0.9) });
+  // Left out on a low screen, where it would run into the gate.
+  const clear = money + u * 0.08 < place.ground - place.gate;
+  if (show.dollars !== null && !f.poster && clear) {
     const over = show.dollarDays === null ? "" : `, over ${formatInt(show.dollarDays)} days`;
-    const money = `$${formatInt(show.dollars)} of AI coding at API prices${over}`;
-    say(ctx, f, money, end.money, u * 0.043, INK, { weight: 600, alpha: late(0.9) });
+    const value = `$${formatInt(show.dollars)} of AI coding at API prices${over}`;
+    say(ctx, f, value, money, u * 0.04, INK, { weight: 600, alpha: late(1.2) });
   }
+}
+
+/** The projector in the street: its rings, its light, and the number in the wet road. */
+function drawProjector(ctx: Ctx, f: Frame, on: number) {
+  const { w, h, t } = f;
+  const { count, horizon } = words(f);
+  const { u, high, foot } = count;
+  const second = clamp(Math.floor(t), 0, COUNT - 1);
+  const color = lightOf((second + 0.5) / COUNT);
+  const y = horizon + (h - (f.inset ?? 0) * 0.6 - horizon) * 0.5;
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = on;
+  // The light of the month that's coming on, on both sides of the street.
+  const surge = 0.16 + 0.2 * clamp(1 - (t - second) / 0.7);
+  for (const side of [-1, 1]) {
+    const [ax, ay] = [w / 2 + side * w * 0.36, horizon * 0.8];
+    const air = ctx.createRadialGradient(ax, ay, 0, ax, ay, u * 0.6);
+    air.addColorStop(0, tint(color, surge));
+    air.addColorStop(1, tint(color, 0));
+    ctx.fillStyle = air;
+    ctx.fillRect(ax - u * 0.6, ay - u * 0.6, u * 1.2, u * 1.2);
+  }
+  // Sparks from the lines, drifting past as you walk.
+  ctx.fillStyle = mix(color, "#ffffff", 0.6);
+  for (let i = 0; i < 60; i++) {
+    const p = (rnd(i, 60) + Math.max(0, t) * (0.35 + 0.3 * rnd(i, 61))) % 1;
+    const out = 0.08 + p * 0.5;
+    const x = w / 2 + (i % 2 ? 1 : -1) * w * out;
+    const up = rnd(i, 62) ** 2 * u * 0.55 * (0.3 + p);
+    const d = u * (0.0024 + 0.006 * rnd(i, 64) ** 3);
+    ctx.globalAlpha = on * Math.sin(p * Math.PI) * (0.3 + 0.7 * rnd(i, 63));
+    ctx.fillRect(x, horizon + (h - horizon) * out * 0.5 - up, d, d);
+  }
+
+  ctx.globalAlpha = on;
+  const cone = ctx.createLinearGradient(0, y, 0, foot - high);
+  cone.addColorStop(0, tint(color, 0.42));
+  cone.addColorStop(0.5, tint(color, 0.1));
+  cone.addColorStop(1, tint(color, 0));
+  ctx.fillStyle = cone;
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - u * 0.1, y);
+  ctx.lineTo(w / 2 - high * 0.62, foot - high);
+  ctx.lineTo(w / 2 + high * 0.62, foot - high);
+  ctx.lineTo(w / 2 + u * 0.1, y);
+  ctx.fill();
+  // Rings run outward from it with every second.
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    const p = (Math.max(0, t) + i / 3) % 1;
+    const r = u * (0.12 + 0.24 * p);
+    ctx.strokeStyle = tint(color, 0.9 * (1 - p));
+    ctx.beginPath();
+    ctx.ellipse(w / 2, y, r, r * 0.13, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  drawReflection(ctx, { ...numberSign(f, second), light: on }, y + 4, (h - y) * 0.85, t);
 }
 
 /** The walk down the avenue. */
 function drawWalk(ctx: Ctx, f: Frame) {
-  const { bursts, city, lightAt, gates } = plan(f.show);
-  const at = camera(f.t);
+  const { w, h, t } = f;
+  const { city, beams, lightAt } = plan(f.show);
+  const base = outside(f);
   const scene: Scene = {
-    ...outside(f),
-    inside: Math.max(0, f.t + RUN_UP),
-    march: { at, gates },
-    // A flash as each one comes on.
-    light: (i) => {
-      const on = f.t - lightAt[i];
-      return on < 0 ? 0 : on < 0.12 ? (on / 0.12) * 1.6 : 1 + 0.6 * clamp(1 - (on - 0.12) / 0.4);
-    },
+    ...base,
+    inside: Math.max(0, t + RUN_UP),
+    march: { at: camera(t) },
+    light: (i) => power(t, lightAt[i]),
   };
   drawCity(ctx, scene);
 
-  const { w, h } = f;
-  const horizon = h * MARCH_HORIZON;
-  const top = (f.top ?? 0) * (f.brand ? 1.4 : 0.5);
-  const u = Math.min(w, h * 0.72);
-  for (const b of bursts) {
-    const age = f.t - b.at;
-    if (age < -0.34 || age > 1.5) continue;
-    const x0 = w / 2 + (b.x - 0.5) * Math.min(w * 0.94, h * 1.25);
-    const y0 = top + b.y * (horizon * 0.72 - top);
-    if (age < 0) {
-      // From the roof line of its building's side of the street.
-      const side = b.lot % 2 ? 1 : -1;
-      const roof = city.lots[b.lot]?.height ?? 0.5;
-      const x = w / 2 + side * Math.min(w * 0.47, h * (0.24 + 0.2 * rnd(b.seed, 8)));
-      drawRocket(ctx, [x, horizon * (1 - 0.3 * roof)], [x0, y0], 1 + age / 0.34);
-      continue;
-    }
-    // Drifts outward as you walk toward it.
-    const near = 9 / (9 - PACE * age);
-    const x = w / 2 + (x0 - w / 2) * near;
-    const y = horizon + (y0 - horizon) * near;
-    drawBurst(ctx, b, x, y, u * (0.045 + 0.016 * b.level) * near, age);
+  // No power at the end of the street either.
+  const { horizon } = words(f);
+  const far = Math.min(w, h * 0.8) * 0.55;
+  const dark = ctx.createRadialGradient(w / 2, horizon, 0, w / 2, horizon, far);
+  dark.addColorStop(0, tint("#070712", 0.72 * clamp((t + 0.4) / 0.4)));
+  dark.addColorStop(1, tint("#070712", 0));
+  ctx.fillStyle = dark;
+  ctx.fillRect(w / 2 - far, horizon - far, far * 2, far * 2);
+
+  const cut = clamp((t - CUT + 0.05) / 0.05);
+  const on = clamp((t + 0.1) / 0.1) * (1 - cut);
+  if (on > 0) drawProjector(ctx, f, on);
+  if (!f.dry) drawWeather(ctx, { ...scene, t: 30 + t });
+  if (cut > 0) {
+    ctx.fillStyle = tint(NIGHT, 0.82 * cut);
+    ctx.fillRect(0, 0, w, h);
   }
-  if (!f.dry) drawWeather(ctx, { ...scene, t: 30 + f.t });
+  // The beams are made ready for midnight, a few with every frame.
+  if (t > 0.5) {
+    const place = layout(w, h - (base.lift ?? 0), base.stage, city.lots.length);
+    prepareBeams(beams, { city, place, w, h }, ctx.getTransform().a || 1, 2);
+  }
 }
 
 export function drawFrame(ctx: Ctx, f: Frame) {
@@ -420,15 +421,13 @@ export function drawFrame(ctx: Ctx, f: Frame) {
   ctx.lineCap = "butt";
   if (t >= COUNT || t <= -RUN_UP || f.calm) drawSkyline(ctx, f);
   else drawWalk(ctx, f);
-  if (t >= 0 && t < COUNT) drawCount(ctx, f);
+  if (t < COUNT && t >= (f.calm ? 0 : -0.1)) drawCount(ctx, f);
 
-  // One wash of light, on the way out of the last gate.
-  const wash = t < COUNT ? clamp((t - COUNT + 0.3) / 0.3) ** 2 : 1 - easeOut((t - COUNT) / 0.7);
-  if (!f.calm && wash > 0) {
-    ctx.globalAlpha = wash * 0.8;
-    ctx.fillStyle = "#ffc4de";
+  // One surge of light, as the power comes back.
+  const surge = t < COUNT || f.calm ? 0 : 1 - easeOut((t - COUNT) / 0.5);
+  if (surge > 0) {
+    ctx.fillStyle = tint("#bfe4ff", surge * 0.5);
     ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = 1;
   }
 
   if (f.brand) {
@@ -443,7 +442,12 @@ export function drawFrame(ctx: Ctx, f: Frame) {
   ctx.restore();
 }
 
-/** What moves before the start and after the end: rain and traffic, over a kept picture. */
+/** What moves before the start and after the end, over a kept picture that is `dry`. */
 export function drawRest(ctx: Ctx, f: Frame, seconds: number) {
-  drawWeather(ctx, { ...outside(f), t: seconds });
+  const scene = outside(f);
+  drawWeather(ctx, { ...scene, t: seconds });
+  if (f.t >= COUNT) return drawYear(ctx, f, seconds);
+  // The gate's sign has a bad connection: two short dips, then a rest.
+  const at = seconds % 4;
+  if (at < 0.09 || (at > 0.4 && at < 0.55)) dimSign(ctx, scene, 0.8);
 }

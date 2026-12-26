@@ -37,8 +37,8 @@ export type Scene = {
   invite?: number;
   /** How far each building is lit, 0 to 1. Above 1 is a flash. All lit without it. */
   light?: (lot: number) => number;
-  /** The countdown's walk: where the camera is, and a gate for every second. */
-  march?: { at: number; gates: { z: number; label: string }[] };
+  /** The countdown's walk: how far down the avenue the camera is. */
+  march?: { at: number };
   /** Font family for the signs. */
   family: string;
 };
@@ -70,7 +70,7 @@ function rnd(i: number, salt: number): number {
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mixes = new Map<string, string>();
 /** Blends two hex colors, in 24 steps so the results can be kept. */
-function mix(a: string, b: string, amount: number): string {
+export function mix(a: string, b: string, amount: number): string {
   const step = Math.round(clamp(amount) * 24);
   const key = a + b + step;
   let out = mixes.get(key);
@@ -89,7 +89,11 @@ function mix(a: string, b: string, amount: number): string {
   }
   return out;
 }
-const alpha = (hex: string, a: number) => `rgba(${rgb(hex).join(",")},${a})`;
+export const alpha = (hex: string, a: number) => `rgba(${rgb(hex).join(",")},${a})`;
+
+/** The neon of a moment in the year, 0 to 1: cyan in January, pink in December. */
+export const lightOf = (p: number) =>
+  p < 0.5 ? mix(CYAN, VIOLET, p * 2) : mix(VIOLET, PINK, p * 2 - 1);
 
 export type Layout = {
   ground: number;
@@ -117,7 +121,7 @@ export function layout(w: number, h: number, stage: number, lots: number): Layou
 }
 
 /** Left edge of a building, measured from the middle of the gate. */
-const lotX = ({ half, gap, slot }: Layout, i: number) =>
+export const lotX = ({ half, gap, slot }: Layout, i: number) =>
   i < half ? -gap / 2 - (half - i) * slot : gap / 2 + (i - half) * slot;
 const lotWide = (slot: number) => slot - (slot > 14 ? 4 : slot > 7 ? 2 : 1);
 
@@ -189,7 +193,7 @@ function look(i: number, count: number, height: number): Look {
   const p = i / Math.max(1, count - 1);
   return {
     body: mix("#0d0e20", "#191838", rnd(i, 4)),
-    neon: p < 0.5 ? mix(CYAN, VIOLET, p * 2) : mix(VIOLET, PINK, p * 2 - 1),
+    neon: lightOf(p),
     style: Math.floor(rnd(i, 3) * 3),
     bright: rnd(i, 5) < 0.4,
     mast: height > 0.6 && rnd(i, 6) < 0.35,
@@ -417,7 +421,7 @@ function gate(
 
 /** Avenue length up to the last building, whatever the number of lots. */
 export const LENGTH = 24;
-/** Open street before the countdown's first building, so each month is seen coming. */
+/** Open street before the countdown's first building, so each month is seen coming on. */
 export const LEAD = 2.4;
 /** Where the end of the street is during the countdown, from the top. */
 export const MARCH_HORIZON = 0.62;
@@ -488,7 +492,7 @@ export function drawCity(ctx: Ctx, s: Scene) {
   const pitch = LENGTH / rows;
   const deep = pitch * 0.92;
   // Towers on the avenue stand taller than they look from outside.
-  // The countdown needs more sky, for the fireworks.
+  // The countdown needs more sky, for the hologram.
   const tall = s.march ? 1.9 : Math.max(2.4, (place.tall / f0) * 1.2);
   const first = 1 + (s.march ? LEAD : 0);
   const avenue = (up: 1 | -1, until: number) => {
@@ -515,7 +519,7 @@ export function drawCity(ctx: Ctx, s: Scene) {
 
   glow(ctx, cx, horizon, f * 0.75, PINK, 0.6);
   const last = c.f / (END + 2.2 - at);
-  // The countdown has its own last gate.
+  // The countdown shows next year over the skyline instead.
   if (last > 14 && !s.march) {
     ctx.font = `700 ${last * 1.02}px ${family}`;
     ctx.textAlign = "center";
@@ -551,18 +555,6 @@ export function drawCity(ctx: Ctx, s: Scene) {
     ctx.lineTo(cx + b * 0.014, horizon + EYE * b);
     ctx.lineTo(cx + a * 0.014, horizon + EYE * a);
     ctx.fill();
-  }
-
-  for (const g of [...(s.march?.gates ?? [])].reverse()) {
-    const away = g.z - at;
-    // Fades as it passes overhead, where it would cross the numbers.
-    const shown = Math.min(clamp((11 - away) / 5), clamp((away - 1) / 0.6));
-    if (shown <= 0) continue;
-    // Same size as the gate outside: from one side of the street to the other.
-    const size = (place.gate / f0) * GATE * (c.f / away);
-    ctx.globalAlpha = shown;
-    gate(ctx, cx, horizon + (EYE * c.f) / away, size, g.label, family, 0.12);
-    ctx.globalAlpha = 1;
   }
   ctx.restore();
 
@@ -643,6 +635,15 @@ export function drawCity(ctx: Ctx, s: Scene) {
       family,
     );
   }
+}
+
+/** Dims the sign on the gate, seen from outside, for a bad connection. */
+export function dimSign(ctx: Ctx, s: Scene, amount: number) {
+  const place = layout(s.w, s.h - (s.lift ?? 0), s.stage, s.city.lots.length);
+  const u = place.gate / 25;
+  const foot = place.ground + EYE * (place.gap / 2) * (1 / GATE - 1);
+  ctx.fillStyle = alpha("#05050c", amount);
+  ctx.fillRect(s.w / 2 - 5 * u, foot - 18.7 * u, 10 * u, 4 * u);
 }
 
 /**

@@ -20,7 +20,7 @@ export function drawLogo(ctx: Ctx, x: number, y: number, height: number) {
   ctx.restore();
 }
 
-type Sign = { picture: HTMLCanvasElement; width: number; edge: number; base: number };
+type Sign = { picture: HTMLCanvasElement; edge: number; base: number };
 /** Lit signs, kept because their glow is slow to draw. Oldest out first. */
 const signs = new Map<string, Sign>();
 const KEPT = 40;
@@ -40,7 +40,7 @@ function makeSign(s: string, size: number, color: string, tube: string, scale: n
     canvas.height = Math.ceil(size * 3 * scale);
     g.scale(scale, scale);
     g.font = font;
-    return { canvas, g, width };
+    return { canvas, g };
   };
 
   // The glass: a white-hot core, colored inward from the edges of the letters.
@@ -62,7 +62,7 @@ function makeSign(s: string, size: number, color: string, tube: string, scale: n
   }
 
   // Its light in the air goes underneath.
-  const { canvas, g, width } = sheet();
+  const { canvas, g } = sheet();
   g.fillStyle = color;
   g.shadowColor = color;
   for (const [blur, alpha] of [
@@ -78,16 +78,13 @@ function makeSign(s: string, size: number, color: string, tube: string, scale: n
   g.globalAlpha = 1;
   g.drawImage(glass.canvas, 0, 0);
 
-  const sign = { picture: canvas, width, edge, base };
+  const sign = { picture: canvas, edge, base };
   signs.set(key, sign);
   if (signs.size > KEPT) signs.delete(signs.keys().next().value!);
   return sign;
 }
 
-/**
- * Letters as lit glass tubes, with their baseline at `y`. `pop` makes them
- * larger around their middle without drawing them again.
- */
+/** Letters as lit glass tubes, with their baseline at `y`. */
 export function drawNeon(
   ctx: Ctx,
   s: string,
@@ -96,21 +93,8 @@ export function drawNeon(
   size: number,
   color: string,
   tube: string,
-  { center = false, pop = 1 } = {},
 ) {
   const scale = ctx.getTransform().a || 1;
-  const { picture, width, edge, base } = makeSign(s, size, color, tube, scale);
-  const left = center ? x - width / 2 : x;
-  const [mx, my] = [left + width / 2, y - size * 0.36];
-  ctx.save();
-  ctx.translate(mx, my);
-  ctx.scale(pop, pop);
-  ctx.drawImage(
-    picture,
-    left - edge - mx,
-    y - base - my,
-    picture.width / scale,
-    picture.height / scale,
-  );
-  ctx.restore();
+  const { picture, edge, base } = makeSign(s, size, color, tube, scale);
+  ctx.drawImage(picture, x - edge, y - base, picture.width / scale, picture.height / scale);
 }

@@ -218,9 +218,9 @@ function Countdown({ hash, own }: { hash: string; own: DayRecord[] }) {
                 : primary
                   ? untilStart >= DAY
                     ? "Come back on December 31 to make it land on midnight."
-                    : "Every firework is a day you used AI."
+                    : "Every beam of light is a day you used AI."
                   : hasOwn
-                    ? "Every firework is a day they used AI."
+                    ? "Every beam of light is a day they used AI."
                     : "Works with Claude Code. One command on your computer, no account."}
             </p>
           )}

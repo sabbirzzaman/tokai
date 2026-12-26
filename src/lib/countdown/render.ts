@@ -1,4 +1,4 @@
-import { canvasFont, tubeFont } from "../fonts";
+import { canvasFont } from "../fonts";
 import { drawFrame, END, RUN_UP, type Fonts, type Frame } from "./draw";
 import type { Show } from "./show";
 
@@ -18,8 +18,7 @@ export function sizeFrame(size: Size): Pick<Frame, "w" | "h" | "top" | "inset" |
 }
 
 export async function sceneFonts(): Promise<Fonts> {
-  const [text, tube] = await Promise.all([canvasFont(), tubeFont()]);
-  return { text, tube };
+  return { text: await canvasFont() };
 }
 
 function sheet(size: Size) {
