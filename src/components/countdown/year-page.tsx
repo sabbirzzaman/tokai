@@ -128,7 +128,7 @@ export function YearPage() {
           </Link>
           <div className="flex items-center gap-2">
             {kind === "sample" && (
-              <span className="rounded-full bg-sun px-3 py-1.5 text-sm font-medium text-night">
+              <span className="rounded-[4px] bg-sun px-3 py-1.5 text-sm font-medium text-night">
                 Sample data
               </span>
             )}
@@ -150,7 +150,7 @@ export function YearPage() {
             role="timer"
           >
             <p className="text-lg text-white/75">Your countdown starts in</p>
-            <p className="text-[clamp(4rem,18vw,9rem)] leading-none font-extrabold num">
+            <p className="text-[clamp(4rem,18vw,9rem)] leading-none font-bold num">
               {clock(startAt - now)}
             </p>
             <p className="max-w-sm text-white/75">
@@ -221,16 +221,14 @@ export function YearPage() {
 
       {primary && (
         <section className="mx-auto max-w-2xl px-5 py-16 sm:px-8">
-          <h2 className="text-3xl leading-tight font-bold tracking-[-0.03em] squeeze">
-            Keep more of {show.year + 1}
-          </h2>
+          <h2 className="text-3xl leading-tight font-bold squeeze">Keep more of {show.year + 1}</h2>
           <p className="mt-3 leading-relaxed text-white/80">
             Claude Code deletes its detailed logs after 30 days, and the token counts go with them.
             To keep a full year, add this line to{" "}
             <code className="font-mono text-[0.9em]">~/.claude/settings.json</code>. The logs stay
             on your computer and take up some disk space.
           </p>
-          <pre className="mt-5 overflow-x-auto rounded-[18px] bg-night p-5 font-mono text-sm">
+          <pre className="mt-5 overflow-x-auto rounded-[4px] bg-night p-5 font-mono text-sm">
             {`"cleanupPeriodDays": 400`}
           </pre>
         </section>

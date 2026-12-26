@@ -40,13 +40,13 @@ export function SiteHeader({ className }: { className?: string }) {
         aria-label="Sections"
         className="ml-auto hidden items-center gap-1 text-[15px] text-ink-soft md:flex"
       >
-        <Link href="/#how" className="rounded-full px-3 py-2 hover:text-ink">
+        <Link href="/#how" className="rounded-[4px] px-3 py-2 hover:text-ink">
           How it works
         </Link>
-        <Link href="/#pick" className="rounded-full px-3 py-2 hover:text-ink">
+        <Link href="/#pick" className="rounded-[4px] px-3 py-2 hover:text-ink">
           Supported AIs
         </Link>
-        <Link href="/#privacy" className="rounded-full px-3 py-2 hover:text-ink">
+        <Link href="/#privacy" className="rounded-[4px] px-3 py-2 hover:text-ink">
           Privacy
         </Link>
       </nav>

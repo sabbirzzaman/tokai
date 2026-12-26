@@ -115,12 +115,12 @@ export function ShareYear({
         onOpenChange(o);
       }}
     >
-      <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto rounded-[28px] bg-sheet p-0 sm:max-w-3xl">
+      <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto rounded-[8px] bg-sheet p-0 sm:max-w-3xl">
         <div className="grid sm:grid-cols-[1fr_1.15fr]">
-          <div className="flex items-center justify-center bg-paper p-6 sm:rounded-l-[28px]">
+          <div className="flex items-center justify-center bg-paper p-6 sm:rounded-l-[8px]">
             <div
               className={cn(
-                "w-full overflow-hidden rounded-[18px]",
+                "w-full overflow-hidden rounded-[4px]",
                 format === "post" ? "aspect-[4/5] max-w-72" : "aspect-[9/16] max-w-48 sm:max-w-60",
               )}
             >
@@ -130,7 +130,7 @@ export function ShareYear({
 
           <div className="flex flex-col gap-6 p-6 sm:p-8">
             <div>
-              <DialogTitle className="text-3xl leading-tight font-bold tracking-[-0.03em] squeeze">
+              <DialogTitle className="text-3xl leading-tight font-bold squeeze">
                 Share your {show.year}
               </DialogTitle>
               <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
@@ -145,7 +145,7 @@ export function ShareYear({
                   <label
                     key={f.value}
                     className={cn(
-                      "relative flex h-11 cursor-pointer items-center rounded-full px-5 text-[15px] font-medium has-focus-visible:outline-3 has-focus-visible:outline-neon",
+                      "relative flex h-11 cursor-pointer items-center rounded-[4px] px-5 text-[15px] font-medium has-focus-visible:outline-3 has-focus-visible:outline-neon",
                       format === f.value
                         ? "bg-sheet shadow-[0_1px_2px_rgba(25,21,65,0.15)]"
                         : "text-ink-soft",
@@ -165,7 +165,7 @@ export function ShareYear({
             </fieldset>
 
             {show.dollars !== null && (
-              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[16px] bg-paper px-4 py-2.5">
+              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[4px] bg-paper px-4 py-2.5">
                 <span className="text-[15px] font-medium">
                   Add what it was worth (${formatInt(show.dollars)})
                 </span>
@@ -213,7 +213,7 @@ export function ShareYear({
               <div
                 role="img"
                 aria-label="QR code that opens your countdown"
-                className="size-32 shrink-0 overflow-hidden rounded-[14px] border border-line [&_svg]:size-full"
+                className="size-32 shrink-0 overflow-hidden rounded-[4px] border border-line [&_svg]:size-full"
                 dangerouslySetInnerHTML={{ __html: qr }}
               />
               <div>

@@ -100,7 +100,7 @@ export function PromptConnect({
             Copy this prompt into {tool.name}
           </h2>
         </div>
-        <div className="mt-5 overflow-hidden rounded-[24px] border border-line bg-night text-white">
+        <div className="mt-5 overflow-hidden rounded-[8px] border border-line bg-night text-white">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 py-2 pr-2 pl-5">
             <span className="text-sm text-white/60">Run it from any folder</span>
             <Button variant="light" size="sm" onClick={copy} aria-live="polite">
@@ -112,7 +112,7 @@ export function PromptConnect({
             {prompt}
           </pre>
         </div>
-        <div className="mt-4 flex gap-3 rounded-[18px] bg-mint/15 p-4 text-sm leading-relaxed">
+        <div className="mt-4 flex gap-3 rounded-[4px] bg-mint/15 p-4 text-sm leading-relaxed">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
           <p>
             The prompt tells your agent to write numbers only: no messages, code or file contents.
@@ -150,7 +150,7 @@ export function PromptConnect({
             aria-invalid={result ? !result.ok : undefined}
             aria-describedby="paste-status"
             className={cn(
-              "block h-28 w-full resize-y rounded-[18px] border bg-sheet p-4 font-mono text-[12.5px] leading-relaxed outline-none placeholder:text-ink-soft/60 focus-visible:border-neon",
+              "block h-28 w-full resize-y rounded-[4px] border bg-sheet p-4 font-mono text-[12.5px] leading-relaxed outline-none placeholder:text-ink-soft/60 focus-visible:border-neon",
               result && !result.ok ? "border-destructive" : "border-line",
             )}
           />
@@ -165,12 +165,12 @@ export function PromptConnect({
 
         <div id="paste-status" aria-live="polite" className="mt-5">
           {result && !result.ok && (
-            <p className="rounded-[18px] bg-destructive/8 p-4 text-sm font-medium text-destructive">
+            <p className="rounded-[4px] bg-destructive/8 p-4 text-sm font-medium text-destructive">
               {result.error}
             </p>
           )}
           {result?.ok && (
-            <div className="rounded-[24px] border border-line bg-sheet p-6">
+            <div className="rounded-[8px] border border-line bg-sheet p-6">
               <p className="mb-5 flex items-center gap-2 text-sm font-medium text-mint">
                 <Check className="size-4" aria-hidden /> Looks good. Here&apos;s what TokAi found:
               </p>
@@ -188,9 +188,9 @@ export function PromptConnect({
 
 export function ConnectedPanel({ value, toolName }: { value: AgentImport; toolName: string }) {
   return (
-    <div className="story-in rounded-[32px] bg-ultra p-8 text-white sm:p-10">
+    <div className="story-in rounded-[8px] bg-ultra p-8 text-white sm:p-10">
       <p className="text-sm font-medium text-white/70">Connected</p>
-      <h2 className="mt-1 text-4xl leading-tight font-bold tracking-[-0.03em] squeeze sm:text-5xl">
+      <h2 className="mt-1 text-4xl leading-tight font-bold squeeze sm:text-5xl">
         {toolName} is in.
       </h2>
       <div className="mt-8 [&_.text-ink-soft]:text-white/70">
@@ -204,7 +204,7 @@ export function ConnectedPanel({ value, toolName }: { value: AgentImport; toolNa
           href="/connect?tool=chatgpt"
           className={cn(
             buttonVariants({ size: "lg" }),
-            "bg-white/12 [--edge:transparent] hover:bg-white/20 hover:[--edge:transparent]",
+            "[--edge:transparent] [--fill:rgb(255_255_255/0.14)] hover:[--fill:rgb(255_255_255/0.24)]",
           )}
         >
           Connect another AI

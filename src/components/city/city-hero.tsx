@@ -17,7 +17,8 @@ import {
 import { browser } from "react-dom";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { buildCity } from "@/lib/city/city";
-import { APPROACH, drawScene, layout, RISE, WALK } from "@/lib/city/draw";
+import { APPROACH, drawCity, drawWeather, layout, RISE, WALK, type Scene } from "@/lib/city/draw";
+import { canvasFont } from "@/lib/countdown/render";
 import { buildShow } from "@/lib/countdown/show";
 import { formatInt } from "@/lib/format";
 import { sampleRecords } from "@/lib/sample";
@@ -39,7 +40,7 @@ function useCity(year: number) {
   }, [own, year]);
 }
 
-function Scene({
+function CityScene({
   year,
   phase,
   hover,
@@ -84,66 +85,87 @@ function Scene({
     const still = reducedMotion();
     const start = performance.now();
     const whole = APPROACH + WALK;
+    const night = document.createElement("canvas");
+    let kept: "outside" | "inside" | null = null;
     let raf = 0;
-    let last = 0;
-    let visible = true;
-    let pixel = 3;
+    let scale = 1;
+    let family = "sans-serif";
 
     const draw = (time: number) => {
       const now = live.current;
       const walking = now.phase !== "outside";
       const inside = still ? whole : Math.min(whole, (time - now.entered) / 1000);
-      now.invite += ((now.hover ? 1 : 0) - now.invite) * 0.2;
-      drawScene(ctx, {
-        w: canvas.width,
-        h: canvas.height,
-        view: window.innerHeight / pixel,
-        stage: stage.offsetHeight / pixel,
+      now.invite += ((now.hover ? 1 : 0) - now.invite) * 0.14;
+      const scene: Scene = {
+        w: frame.clientWidth,
+        h: frame.clientHeight,
+        view: window.innerHeight,
+        stage: stage.offsetHeight,
         city,
         year,
         t: still ? RISE : (time - start) / 1000,
         inside: walking ? inside : null,
         invite: now.invite,
-      });
+        family,
+      };
+      // Once the city has risen it stands still, so one drawing of it is kept
+      // and only the rain and traffic are drawn again. Same at the far end.
+      const resting = walking ? inside >= whole : scene.t >= RISE;
+      const place = walking ? "inside" : "outside";
+      if (!resting) kept = null;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (resting && kept !== place) {
+        night.width = canvas.width;
+        night.height = canvas.height;
+        const store = night.getContext("2d", { alpha: false });
+        store?.scale(scale, scale);
+        if (store) drawCity(store, scene);
+        kept = place;
+      }
+      if (resting) ctx.drawImage(night, 0, 0);
+      ctx.scale(scale, scale);
+      if (!resting) drawCity(ctx, scene);
+      drawWeather(ctx, scene);
       if (now.phase === "walking" && inside >= whole) onArrive();
     };
     const loop = (time: number) => {
       raf = requestAnimationFrame(loop);
-      // The walk gets every frame. Rain and traffic look fine at 24 a second.
-      const every = live.current.phase === "walking" || time - start < RISE * 1000 ? 0 : 41;
-      if (!visible || time - last < every) return;
-      last = time;
       draw(time);
     };
+    const again = () => {
+      kept = null;
+      draw(performance.now());
+    };
     const resize = new ResizeObserver(() => {
-      const { clientWidth, clientHeight } = frame;
-      const dpr = window.devicePixelRatio || 1;
-      // A whole number of screen pixels per square, so squares stay even.
-      const size = Math.max(1, Math.round(Math.min(3.5, Math.max(1, clientWidth / 520)) * dpr));
-      pixel = size / dpr;
-      canvas.width = Math.ceil(clientWidth / pixel);
-      canvas.height = Math.ceil(clientHeight / pixel);
-      canvas.style.width = `${canvas.width * pixel}px`;
-      canvas.style.height = `${canvas.height * pixel}px`;
-      const place = layout(
-        canvas.width,
-        canvas.height,
-        stage.offsetHeight / pixel,
-        city.lots.length,
-      );
+      const { clientWidth: w, clientHeight: h } = frame;
+      // Sharp on dense screens, but never more than 4 million pixels.
+      scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4e6 / (w * h)));
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      const place = layout(w, h, stage.offsetHeight, city.lots.length);
       const button = gateRef.current;
       if (button) {
-        button.style.width = `${place.gate * 1.7 * pixel}px`;
-        button.style.height = `${place.gate * 1.25 * pixel}px`;
-        button.style.bottom = `${(canvas.height - place.ground - 4) * pixel}px`;
+        button.style.width = `${place.gate * 1.6}px`;
+        button.style.height = `${place.gate * 1.15}px`;
+        button.style.bottom = `${h - place.ground - 8}px`;
       }
-      draw(performance.now());
+      again();
     });
-    const view = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    // Nothing runs while the hero is off screen.
+    const view = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      if (e.isIntersecting && !still) raf = requestAnimationFrame(loop);
+    });
+    let mounted = true;
+    canvasFont().then((loaded) => {
+      if (!mounted) return;
+      family = loaded;
+      again();
+    });
     resize.observe(frame);
     view.observe(frame);
-    if (!still) raf = requestAnimationFrame(loop);
     return () => {
+      mounted = false;
       cancelAnimationFrame(raf);
       resize.disconnect();
       view.disconnect();
@@ -159,7 +181,7 @@ function Scene({
           ref={canvasRef}
           role="img"
           aria-label={`${mine ? "Your" : "A sample"} ${year} with AI as a city at night, with a gate in the middle. Taller buildings are busier weeks. ${formatInt(show.days)} active days.`}
-          className="max-w-none [image-rendering:pixelated]"
+          className="size-full"
         />
       </div>
 
@@ -184,14 +206,11 @@ function Scene({
         </p>
       ) : (
         <div className="absolute inset-x-0 top-0 z-10 h-svh max-h-full">
-          <Button
-            variant="glass"
-            autoFocus
-            onClick={onLeave}
-            className="absolute top-5 right-5 sm:right-8"
-          >
-            <LogOut aria-hidden /> Leave the city
-          </Button>
+          <div className="absolute top-5 right-5 sm:right-8">
+            <Button variant="glass" autoFocus onClick={onLeave}>
+              <LogOut aria-hidden /> Leave the city
+            </Button>
+          </div>
           {phase === "arrived" && (
             <div
               role="status"
@@ -259,10 +278,10 @@ export function CityHero({ year, children }: { year: number; children: ReactNode
           className={`transition-opacity duration-500 ${phase === "outside" ? "" : "opacity-0"}`}
         >
           {children}
-          <div ref={stageRef} aria-hidden className="h-72 sm:h-[clamp(19rem,44svh,32rem)]" />
+          <div ref={stageRef} aria-hidden className="h-72 sm:h-[clamp(19rem,41svh,32rem)]" />
         </div>
         <Suspense>
-          <Scene
+          <CityScene
             year={year}
             phase={phase}
             hover={hover}

@@ -16,10 +16,10 @@ export function ToolAvatar({
     <span
       aria-hidden
       className={cn(
-        "inline-grid shrink-0 place-items-center font-bold tracking-[-0.02em] squeeze",
-        size === "sm" && "size-6 rounded-[7px] text-[10px]",
-        size === "md" && "size-9 rounded-[10px] text-[13px]",
-        size === "lg" && "size-12 rounded-[14px] text-base",
+        "inline-grid shrink-0 place-items-center font-bold squeeze",
+        size === "sm" && "size-6 rounded-[4px] text-[10px]",
+        size === "md" && "size-9 rounded-[4px] text-[13px]",
+        size === "lg" && "size-12 rounded-[4px] text-base",
         className,
       )}
       style={{ backgroundColor: t.color, color: t.onColor }}
@@ -34,7 +34,7 @@ export function AccuracyBadge({ accuracy }: { accuracy: "exact" | "estimated" | 
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium",
+        "inline-flex h-6 items-center gap-1.5 rounded-[4px] px-2.5 text-xs font-medium",
         accuracy === "exact" ? "bg-mint/15 text-mint" : "bg-wash text-ink-soft",
       )}
     >

@@ -6,18 +6,18 @@
 
 /*
  * TokAi visual system
- * Your year is a neon city at night, in the rain. Dark violet surfaces, one
+ * Your year is a neon city at night, in the rain. Near-black surfaces, one
  * hot pink for the thing to press, cyan for light and focus. `ink` is the text
  * color, so it's light; `night` is for text on bright fills and deep panels.
  */
 @theme {
-  --color-ink: #f3efff;
-  --color-ink-soft: #b9aedd;
-  --color-night: #0c0720;
-  --color-paper: #140c2e;
-  --color-sheet: #1a1239;
-  --color-line: #372b63;
-  --color-wash: #281d50;
+  --color-ink: #eef0fb;
+  --color-ink-soft: #a6aac8;
+  --color-night: #07070f;
+  --color-paper: #0b0b16;
+  --color-sheet: #12121f;
+  --color-line: #2a2a44;
+  --color-wash: #1d1d32;
   --color-ultra: #3b5bff;
   --color-neon: #2fe6ff;
   --color-pop: #ff3d8f;
@@ -29,10 +29,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-poppins);
+  --font-sans: var(--font-chakra);
   --font-mono: var(--font-jetbrains);
-  --font-pixel: var(--font-pixelify);
-  --font-heading: var(--font-poppins);
+  --font-tube: var(--font-tilt);
+  --font-heading: var(--font-chakra);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -60,25 +60,25 @@
 
 :root {
   color-scheme: dark;
-  --background: #0e0824;
-  --foreground: #f3efff;
-  --card: #1a1239;
-  --card-foreground: #f3efff;
-  --popover: #1a1239;
-  --popover-foreground: #f3efff;
+  --background: #0b0b16;
+  --foreground: #eef0fb;
+  --card: #12121f;
+  --card-foreground: #eef0fb;
+  --popover: #12121f;
+  --popover-foreground: #eef0fb;
   --primary: #ff3d8f;
-  --primary-foreground: #0c0720;
-  --secondary: #281d50;
-  --secondary-foreground: #f3efff;
-  --muted: #281d50;
-  --muted-foreground: #b9aedd;
-  --accent: #281d50;
-  --accent-foreground: #f3efff;
+  --primary-foreground: #07070f;
+  --secondary: #1d1d32;
+  --secondary-foreground: #eef0fb;
+  --muted: #1d1d32;
+  --muted-foreground: #a6aac8;
+  --accent: #1d1d32;
+  --accent-foreground: #eef0fb;
   --destructive: #ff6b81;
-  --border: #372b63;
-  --input: #372b63;
+  --border: #2a2a44;
+  --input: #2a2a44;
   --ring: #2fe6ff;
-  --radius: 0.875rem;
+  --radius: 0.375rem;
 }
 
 @layer base {
@@ -108,58 +108,107 @@
 /* Big numbers. */
 @utility num {
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.005em;
 }
 
-/* Display headings. Poppins needs to be pulled in at large sizes. */
+/* Display headings. Slightly tighter at large sizes. */
 @utility squeeze {
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
 }
 
-/* The one key phrase on a screen: a pixel neon sign. */
-@utility pixel {
-  font-family: var(--font-pixel);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
+/* Neon tubes. The light itself is an SVG filter in neon-sign.tsx. */
 @utility neon-sign {
-  color: #ff6cab;
-  text-shadow:
-    0 0 0.05em #ffd3e6,
-    0 0 0.35em rgb(255 61 143 / 0.75),
-    0 0 1em rgb(255 61 143 / 0.45);
+  font-family: var(--font-tube);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #ff2b84;
+  filter: url("#tube-small");
+  animation: strike 900ms linear both;
+  @media (width >= 60rem) {
+    filter: url("#tube-large");
+  }
+}
+
+/* The tube catches once when it's switched on, then stays lit. */
+@keyframes strike {
+  0%,
+  28% {
+    opacity: 0.25;
+  }
+  30%,
+  42% {
+    opacity: 1;
+  }
+  44%,
+  62% {
+    opacity: 0.4;
+  }
+  64%,
+  100% {
+    opacity: 1;
+  }
 }
 
 /*
- * Square corners with a notch, like the city's pixels. Shadows draw the notch,
- * so focus outlines still work. Set --edge to the color of the outer pixels.
+ * Buttons: a plate with two cut corners. --fill is the face, --edge the layer
+ * behind it. `cut-pop` slides that layer out like a second print, and closes
+ * the gap when pressed. Only transforms move, so it stays quick. Drawn on
+ * pseudo-elements, so focus outlines aren't cut off.
  */
-@utility notch {
+@utility cut {
+  --cut: 0.7em;
+  position: relative;
+  isolation: isolate;
+  border-width: 0;
   border-radius: 0;
-  box-shadow:
-    3px 0 var(--edge),
-    -3px 0 var(--edge),
-    0 3px var(--edge),
-    0 -3px var(--edge);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--edge);
+    clip-path: polygon(
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%,
+      0 var(--cut)
+    );
+    transition:
+      transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 140ms;
+  }
+  &::after {
+    background: var(--fill);
+  }
 }
 
-/* The page behind everything. Fixed, so long pages don't stretch the colors. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    radial-gradient(circle, rgb(154 134 255 / 0.2) 1px, transparent 1px),
-    linear-gradient(170deg, #0e0824, #170b35 60%, #240d3f);
-  background-size:
-    20px 20px,
-    auto;
+@utility cut-line {
+  &::after {
+    inset: 1.5px;
+  }
+}
+
+@utility cut-pop {
+  &::before {
+    transform: translate(4px, 4px);
+  }
+  &:hover::before {
+    transform: translate(7px, 7px);
+  }
+  &:hover::after {
+    transform: translate(-1px, -1px);
+  }
+  &:active::before,
+  &:active::after {
+    transform: translate(3px, 3px);
+  }
 }
 
 /*
- * Pixel cursors for a mouse. They replace the image of the real cursor, so they
+ * Our cursors, for a mouse. They replace the image of the real cursor, so they
  * never lag. Unlayered on purpose: they must win over cursor utilities.
  */
 @media (hover: hover) and (pointer: fine) {
@@ -167,7 +216,7 @@ body::before {
     --cursor-arrow:
       image-set(url("/cursors/arrow.png") 1x, url("/cursors/arrow@2x.png") 2x) 2 2, auto;
     --cursor-hand:
-      image-set(url("/cursors/hand.png") 1x, url("/cursors/hand@2x.png") 2x) 7 2, pointer;
+      image-set(url("/cursors/hand.png") 1x, url("/cursors/hand@2x.png") 2x) 2 2, pointer;
     cursor: var(--cursor-arrow);
   }
   a,
@@ -210,7 +259,8 @@ body::before {
     animation: none;
     stroke-dashoffset: 0;
   }
-  .story-in {
+  .story-in,
+  .neon-sign {
     animation: none;
   }
 }

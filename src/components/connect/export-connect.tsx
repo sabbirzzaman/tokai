@@ -98,7 +98,7 @@ export function ExportConnect({
             </li>
           ))}
         </ol>
-        <div className="mt-8 flex gap-3 rounded-[18px] bg-wash p-4 text-sm leading-relaxed text-ink-soft">
+        <div className="mt-8 flex gap-3 rounded-[4px] bg-wash p-4 text-sm leading-relaxed text-ink-soft">
           <Info className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
           <p>
             Exports include timestamps but no token counts, so {tool.name} tokens are estimated at
@@ -110,7 +110,7 @@ export function ExportConnect({
 
       <div aria-live="polite">
         {state.kind === "reading" ? (
-          <div className="flex min-h-80 flex-col justify-center rounded-[24px] bg-sheet p-8">
+          <div className="flex min-h-80 flex-col justify-center rounded-[8px] bg-sheet p-8">
             <p className="text-lg font-semibold">Reading it on this device</p>
             <div
               className="mt-5 h-3 overflow-hidden rounded-full bg-wash"
@@ -130,7 +130,7 @@ export function ExportConnect({
             </p>
           </div>
         ) : state.kind === "ready" ? (
-          <div className="rounded-[24px] border border-line bg-sheet p-6">
+          <div className="rounded-[8px] border border-line bg-sheet p-6">
             <p className="mb-5 flex items-center gap-2 text-sm font-medium text-mint">
               <Check className="size-4" aria-hidden /> Read on this device. Here&apos;s what TokAi
               found:

@@ -3,20 +3,22 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center border border-transparent font-medium whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-150 outline-none select-none active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1.1em]",
+  "group/button inline-flex shrink-0 items-center justify-center border border-transparent font-semibold whitespace-nowrap transition-[background-color,color] duration-150 outline-none select-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1.1em]",
   {
     variants: {
       variant: {
         default:
-          "notch bg-pop text-night [--edge:var(--color-pop)] hover:bg-[#ff66a8] hover:[--edge:#ff66a8]",
-        ink: "notch bg-wash text-white [--edge:var(--color-wash)] hover:bg-line hover:[--edge:var(--color-line)]",
-        outline: "notch bg-sheet text-ink [--edge:#7a68c4] hover:[--edge:var(--color-neon)]",
+          "cut cut-pop text-night [--edge:var(--color-neon)] [--fill:var(--color-pop)] hover:[--fill:#ff5ea5]",
+        ink: "cut text-white [--edge:var(--color-line)] [--fill:var(--color-line)] hover:[--fill:#3b3b5e]",
+        outline:
+          "cut cut-line text-ink [--edge:#6f74a8] [--fill:var(--color-paper)] hover:text-night hover:[--edge:var(--color-neon)] hover:[--fill:var(--color-neon)]",
         secondary:
-          "notch bg-wash text-ink [--edge:var(--color-wash)] hover:bg-line hover:[--edge:var(--color-line)]",
+          "cut text-ink [--edge:var(--color-line)] [--fill:var(--color-line)] hover:[--fill:#3b3b5e]",
         ghost: "text-ink hover:bg-wash",
-        light: "notch bg-white text-night [--edge:#fff] hover:bg-[#dff9ff] hover:[--edge:#dff9ff]",
+        light:
+          "cut text-night [--edge:var(--color-neon)] [--fill:#fff] hover:[--fill:var(--color-neon)]",
         glass:
-          "notch bg-[#33275f] text-white [--edge:#33275f] hover:bg-[#46377e] hover:[--edge:#46377e]",
+          "cut cut-line text-white [--edge:#6f74a8] [--fill:#12121f] hover:text-night hover:[--edge:var(--color-neon)] hover:[--fill:var(--color-neon)]",
         destructive: "bg-destructive/10 text-destructive hover:bg-destructive/20",
         link: "text-neon underline-offset-4 hover:underline",
       },

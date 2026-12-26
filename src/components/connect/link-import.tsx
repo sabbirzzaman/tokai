@@ -99,7 +99,7 @@ export function LinkImport() {
   if (state.kind !== "ready") {
     return (
       <div className="max-w-2xl">
-        <h1 className="text-5xl leading-[0.95] font-bold tracking-[-0.04em] squeeze">
+        <h1 className="text-5xl leading-[0.95] font-bold squeeze">
           {state.kind === "empty" ? "Nothing to import here." : "That link didn't work."}
         </h1>
         <p
@@ -136,13 +136,13 @@ export function LinkImport() {
       <p className="flex items-center gap-2 text-sm font-medium text-mint">
         <Check className="size-4" aria-hidden /> Read from your link, on this device
       </p>
-      <h1 className="mt-3 text-[clamp(2.75rem,7vw,4.5rem)] leading-[0.92] font-bold tracking-[-0.04em] squeeze">
+      <h1 className="mt-3 text-[clamp(2.75rem,7vw,4.5rem)] leading-[0.92] font-bold squeeze">
         Your {TOOLS[value.tool].name} totals are here.
       </h1>
-      <div className="mt-10 rounded-[28px] border border-line bg-sheet p-6 sm:p-8">
+      <div className="mt-10 rounded-[8px] border border-line bg-sheet p-6 sm:p-8">
         <Summary value={value} />
       </div>
-      <div className="mt-5 flex gap-3 rounded-[18px] bg-mint/15 p-4 text-sm leading-relaxed">
+      <div className="mt-5 flex gap-3 rounded-[4px] bg-mint/15 p-4 text-sm leading-relaxed">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint" aria-hidden />
         <p>
           Only daily numbers, model names and folder names. They&apos;ll be saved in this browser.

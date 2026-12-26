@@ -124,7 +124,7 @@ export function Heatmap({ stats }: { stats: PeriodStats }) {
   const max = Math.max(1, ...days.map((d) => d.total));
   const lead = days.length ? weekdayIndex(parseDay(days[0].d)) : 0;
   const level = (n: number) => (n === 0 ? 0 : Math.min(4, Math.ceil((n / max) * 4)));
-  const shades = ["#281d50", "#3b3494", "#4b57dd", "#4a93ff", "#2fe6ff"];
+  const shades = ["#1d1d32", "#3b3494", "#4b57dd", "#4a93ff", "#2fe6ff"];
 
   return (
     <div>
@@ -144,7 +144,7 @@ export function Heatmap({ stats }: { stats: PeriodStats }) {
               className={cn("size-[11px] rounded-[3px] sm:size-[13px]", d.future && "opacity-35")}
               style={{
                 background: d.future ? "transparent" : shades[level(d.total)],
-                outline: d.future ? "1px solid #372b63" : undefined,
+                outline: d.future ? "1px solid #2a2a44" : undefined,
                 outlineOffset: -1,
               }}
             />
@@ -205,7 +205,7 @@ export function HoursStrip({ stats }: { stats: PeriodStats }) {
             <span
               className={cn(
                 "block w-full rounded-[4px]",
-                h === peakHour ? "bg-neon" : "bg-[#4a3f86]",
+                h === peakHour ? "bg-neon" : "bg-[#454a7a]",
               )}
               style={{ height: `${Math.max(3, (n / max) * 100)}%` }}
             />
@@ -240,7 +240,7 @@ export function WeekdayBars({ stats }: { stats: PeriodStats }) {
             <span
               className={cn(
                 "block h-full rounded-full",
-                i === top && n > 0 ? "bg-neon" : "bg-[#4a3f86]",
+                i === top && n > 0 ? "bg-neon" : "bg-[#454a7a]",
               )}
               style={{ width: `${(n / max) * 100}%` }}
             />
@@ -262,11 +262,11 @@ export function TopProjects({ stats, hidden }: { stats: PeriodStats; hidden: boo
       {stats.projects.map((p, i) => (
         <li
           key={`${p.tool}-${p.name}`}
-          className="relative flex items-center gap-3 overflow-hidden rounded-[12px] px-3 py-2.5"
+          className="relative flex items-center gap-3 overflow-hidden rounded-[4px] px-3 py-2.5"
         >
           <span
             aria-hidden
-            className="absolute inset-y-0 left-0 rounded-[12px] bg-wash"
+            className="absolute inset-y-0 left-0 rounded-[4px] bg-wash"
             style={{ width: `${(p.prompts / max) * 100}%` }}
           />
           <ToolAvatar tool={p.tool} size="sm" className="relative" />

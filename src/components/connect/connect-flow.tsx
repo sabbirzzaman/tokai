@@ -24,7 +24,7 @@ function ToolChip({ tool, selected }: { tool: Tool; selected: boolean }) {
       replace
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "flex h-11 shrink-0 items-center gap-2 rounded-full border pr-4 pl-1.5 text-[15px] font-medium transition-colors",
+        "flex h-11 shrink-0 items-center gap-2 rounded-[4px] border pr-4 pl-1.5 text-[15px] font-medium transition-colors",
         selected ? "border-neon bg-wash text-white" : "border-line bg-sheet hover:border-ink/40",
       )}
     >
@@ -43,9 +43,9 @@ function ToolChip({ tool, selected }: { tool: Tool; selected: boolean }) {
 
 function ComingSoon({ tool }: { tool: Tool }) {
   return (
-    <div className="rounded-[32px] bg-sheet p-8 sm:p-10">
+    <div className="rounded-[8px] bg-sheet p-8 sm:p-10">
       <Clock className="size-8 text-neon" aria-hidden />
-      <h2 className="mt-5 max-w-xl text-4xl leading-tight font-bold tracking-[-0.03em] squeeze">
+      <h2 className="mt-5 max-w-xl text-4xl leading-tight font-bold squeeze">
         {tool.name} is coming soon.
       </h2>
       <p className="mt-3 max-w-xl leading-relaxed text-ink-soft">
@@ -120,7 +120,7 @@ export function ConnectFlow() {
         <div className="flex items-center gap-4">
           <ToolAvatar tool={toolId} size="lg" />
           <div>
-            <h1 className="text-4xl leading-none font-bold tracking-[-0.035em] squeeze sm:text-5xl">
+            <h1 className="text-4xl leading-none font-bold squeeze sm:text-5xl">
               Connect {tool.name}
             </h1>
             <p className="mt-2 text-ink-soft">

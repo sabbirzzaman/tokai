@@ -45,10 +45,8 @@ export function DataDialog({
         if (!o) setConfirm(false);
       }}
     >
-      <DialogContent className="gap-0 rounded-[28px] bg-sheet p-6 sm:max-w-lg sm:p-8">
-        <DialogTitle className="text-3xl leading-tight font-bold tracking-[-0.03em] squeeze">
-          Your data
-        </DialogTitle>
+      <DialogContent className="gap-0 rounded-[8px] bg-sheet p-6 sm:max-w-lg sm:p-8">
+        <DialogTitle className="text-3xl leading-tight font-bold squeeze">Your data</DialogTitle>
         <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
           TokAi keeps one row of totals per AI per day, plus the plan price you picked, in this
           browser only. No messages, code or files.
@@ -73,7 +71,7 @@ export function DataDialog({
             ))}
           </ul>
         ) : (
-          <p className="mt-6 rounded-[16px] bg-paper p-4 text-sm text-ink-soft">
+          <p className="mt-6 rounded-[4px] bg-paper p-4 text-sm text-ink-soft">
             {snap.sample
               ? "You haven't connected anything yet. The sample isn't stored; it's generated on the fly."
               : "Nothing stored yet."}
@@ -82,7 +80,7 @@ export function DataDialog({
 
         <div className="mt-6">
           {confirm ? (
-            <div className="rounded-[18px] bg-destructive/8 p-4" role="alert">
+            <div className="rounded-[4px] bg-destructive/8 p-4" role="alert">
               <p className="font-medium">
                 Delete every day from every AI? This can&apos;t be undone.
               </p>

@@ -44,8 +44,8 @@ export function CursorTag() {
     let seen = false;
 
     const step = () => {
-      x += (tx - x) * 0.18;
-      y += (ty - y) * 0.18;
+      x += (tx - x) * 0.42;
+      y += (ty - y) * 0.42;
       const settled = Math.abs(tx - x) + Math.abs(ty - y) < 0.3;
       // Flips to the left near the right edge, so it never runs off the page.
       const el = ref.current;
@@ -85,7 +85,7 @@ export function CursorTag() {
     <div
       ref={ref}
       aria-hidden
-      className="pointer-events-none fixed top-0 left-0 z-100 px-2 py-1 text-xs font-medium whitespace-nowrap text-night transition-[opacity,background-color] duration-200"
+      className="pointer-events-none fixed top-0 left-0 z-100 px-2 py-1 text-xs font-semibold whitespace-nowrap text-night transition-[opacity,background-color] duration-200"
       style={{ opacity: label ? 1 : 0, background: colorFor(label ?? "") }}
     >
       {label}

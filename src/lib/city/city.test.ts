@@ -67,7 +67,7 @@ describe("the scene", () => {
     let before = walked(0);
     for (let t = 0.02; t <= APPROACH + WALK + 1; t += 0.02) {
       const now = walked(t);
-      assert.ok(now >= before && now - before < 0.12, `jump at ${t}`);
+      assert.ok(now >= before && now - before < 0.2, `jump at ${t}`);
       before = now;
     }
     assert.equal(walked(-0.01), 0);

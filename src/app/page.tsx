@@ -4,6 +4,7 @@ import { Check, Lock, X } from "lucide-react";
 import { CityHero, EnterButton } from "@/components/city/city-hero";
 import { SendLink } from "@/components/countdown/send-link";
 import { Logo } from "@/components/logo";
+import { NeonSign } from "@/components/neon-sign";
 import { SampleButton } from "@/components/sample-button";
 import { SiteHeader } from "@/components/site-header";
 import { AccuracyBadge, ToolAvatar } from "@/components/tool-avatar";
@@ -94,14 +95,13 @@ function Command() {
 }
 
 const HEADLINE = "text-[clamp(2.5rem,6vw,5rem)] leading-[1.04] font-semibold text-balance squeeze";
-const KEY_PHRASE = "mt-1 block pb-3 text-[1.6em] leading-[0.95] neon-sign pixel";
 const LEAD = "mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-balance text-ink/80";
 
 function Hero() {
   return (
     <section className="mx-auto max-w-4xl px-5 pt-6 text-center sm:px-8">
       <h1 className={HEADLINE}>
-        Is your AI plan <span className={KEY_PHRASE}>worth it?</span>
+        Is your AI plan <NeonSign>worth it?</NeonSign>
       </h1>
       <p className={LEAD}>
         See what your coding agent would cost at API prices, next to what you pay. Your chats never
@@ -122,7 +122,7 @@ function SeasonHero() {
   return (
     <section className="mx-auto max-w-4xl px-5 pt-6 text-center sm:px-8">
       <h1 className={HEADLINE}>
-        Your {COUNTDOWN_YEAR} with AI is <span className={KEY_PHRASE}>a city</span>
+        Your {COUNTDOWN_YEAR} with AI is <NeonSign>a city</NeonSign>
       </h1>
       <p className={LEAD}>
         Every week you used Claude Code is a building. The busier the week, the taller it gets. Go
@@ -167,7 +167,7 @@ export default async function Home() {
           className="scroll-mt-8 border-y border-line bg-sheet"
         >
           <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8">
-            <h2 className="max-w-2xl text-4xl leading-[1] font-bold tracking-[-0.035em] squeeze sm:text-5xl">
+            <h2 className="max-w-2xl text-4xl leading-[1] font-bold squeeze sm:text-5xl">
               Three steps, about two minutes.
             </h2>
             <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
@@ -192,7 +192,7 @@ export default async function Home() {
         >
           <div className="grid gap-10">
             <div>
-              <h2 className="text-4xl leading-[1] font-bold tracking-[-0.035em] squeeze sm:text-5xl">
+              <h2 className="text-4xl leading-[1] font-bold squeeze sm:text-5xl">
                 Pick the AIs you use.
               </h2>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-soft">
@@ -212,7 +212,7 @@ export default async function Home() {
               ].map((g) => (
                 <div
                   key={g.title}
-                  className="overflow-hidden rounded-[24px] border border-line bg-sheet"
+                  className="overflow-hidden rounded-[8px] border border-line bg-sheet"
                 >
                   <div className="px-5 pt-5 pb-3">
                     <h3 className="text-lg font-semibold">{g.title}</h3>
@@ -238,7 +238,7 @@ export default async function Home() {
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_1fr]">
             <div>
               <Lock className="size-8 text-sun" aria-hidden />
-              <h2 className="mt-6 text-4xl leading-[1] font-bold tracking-[-0.035em] squeeze sm:text-6xl">
+              <h2 className="mt-6 text-4xl leading-[1] font-bold squeeze sm:text-6xl">
                 Your chats stay in this tab.
               </h2>
               <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/75">
@@ -248,7 +248,7 @@ export default async function Home() {
               </p>
             </div>
             <div className="grid gap-4 self-center sm:grid-cols-2">
-              <div className="rounded-[24px] bg-white/8 p-6">
+              <div className="rounded-[8px] bg-white/8 p-6">
                 <h3 className="font-semibold">TokAi counts</h3>
                 <ul className="mt-4 space-y-3 text-white/80">
                   {[
@@ -265,7 +265,7 @@ export default async function Home() {
                   ))}
                 </ul>
               </div>
-              <div className="rounded-[24px] bg-white/8 p-6">
+              <div className="rounded-[8px] bg-white/8 p-6">
                 <h3 className="font-semibold">TokAi never keeps</h3>
                 <ul className="mt-4 space-y-3 text-white/80">
                   {[
@@ -297,12 +297,12 @@ export default async function Home() {
               alt="Sample share card showing the month's AI coding value at API prices compared with a $200 plan, active days, prompts, streak, peak hour and which AIs were used"
               width={1080}
               height={1350}
-              className="mx-auto w-full max-w-sm -rotate-2 rounded-[28px] shadow-[0_40px_80px_-40px_rgba(25,21,65,0.5)]"
+              className="mx-auto w-full max-w-sm -rotate-2 rounded-[8px] shadow-[0_40px_80px_-40px_rgba(25,21,65,0.5)]"
               loading="lazy"
             />
           </div>
           <div className="order-1 lg:order-2">
-            <h2 className="text-4xl leading-[1] font-bold tracking-[-0.035em] squeeze sm:text-5xl">
+            <h2 className="text-4xl leading-[1] font-bold squeeze sm:text-5xl">
               Made for the group chat.
             </h2>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-soft">
@@ -319,9 +319,7 @@ export default async function Home() {
         {/* FAQ */}
         <section data-cursor="Curious mind" className="border-t border-line bg-sheet">
           <div className="mx-auto w-full max-w-3xl px-5 py-20 sm:px-8">
-            <h2 className="text-4xl leading-[1] font-bold tracking-[-0.035em] squeeze">
-              Questions
-            </h2>
+            <h2 className="text-4xl leading-[1] font-bold squeeze">Questions</h2>
             <div className="mt-8 divide-y divide-line border-y border-line">
               {FAQ.map((f) => (
                 <details key={f.q} className="group py-1">

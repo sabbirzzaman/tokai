@@ -67,7 +67,7 @@ function Delta({
   return (
     <span
       className={cn(
-        "inline-flex h-7 items-center rounded-full px-2.5 text-sm font-medium tabular-nums",
+        "inline-flex h-7 items-center rounded-[4px] px-2.5 text-sm font-medium tabular-nums",
         diff === 0
           ? "bg-wash text-ink-soft"
           : up
@@ -86,7 +86,7 @@ function Hero({ stats }: { stats: PeriodStats }) {
   return (
     <section
       aria-labelledby="active-title"
-      className="rounded-[32px] border border-line bg-sheet p-6 sm:p-8 lg:col-span-2"
+      className="rounded-[8px] border border-line bg-sheet p-6 sm:p-8 lg:col-span-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="active-title" className="text-[17px] font-semibold">
@@ -127,14 +127,14 @@ function Persona({ stats, onPlay }: { stats: PeriodStats; onPlay: () => void }) 
   return (
     <section
       aria-labelledby="persona-title"
-      className="flex flex-col rounded-[32px] border border-line bg-night p-6 text-white sm:p-8"
+      className="flex flex-col rounded-[8px] border border-line bg-night p-6 text-white sm:p-8"
     >
       <h2 id="persona-title" className="text-[15px] text-white/70">
         Your AI personality
       </h2>
       {stats.archetype ? (
         <>
-          <p className="mt-3 text-[clamp(2.5rem,5vw,3.4rem)] leading-[0.92] font-extrabold tracking-[-0.04em] squeeze text-sun">
+          <p className="mt-3 text-[clamp(2.5rem,5vw,3.4rem)] leading-[0.92] font-bold squeeze text-sun">
             {stats.archetype.name}
           </p>
           <p className="mt-4 leading-snug text-white/80">{stats.archetype.line}</p>
@@ -221,7 +221,7 @@ function Tiles({ stats }: { stats: PeriodStats }) {
   return (
     <section
       aria-label="Totals"
-      className="grid grid-cols-2 overflow-hidden rounded-[24px] border border-line bg-sheet lg:col-span-3 lg:grid-cols-4"
+      className="grid grid-cols-2 overflow-hidden rounded-[8px] border border-line bg-sheet lg:col-span-3 lg:grid-cols-4"
     >
       {cells.map((c, i) => (
         <div
@@ -266,11 +266,11 @@ function EmptyState() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-start justify-center px-5 py-20 sm:px-8">
       <Tally
-        marks={[{ color: "#372b63" }, { color: "#372b63" }, { color: "#372b63" }]}
+        marks={[{ color: "#2a2a44" }, { color: "#2a2a44" }, { color: "#2a2a44" }]}
         label="No tally yet"
         groupClassName="h-16 w-14"
       />
-      <h1 className="mt-8 text-5xl leading-[0.95] font-bold tracking-[-0.04em] squeeze sm:text-6xl">
+      <h1 className="mt-8 text-5xl leading-[0.95] font-bold squeeze sm:text-6xl">
         Nothing counted yet.
       </h1>
       <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-soft">
@@ -327,7 +327,7 @@ export function Dashboard() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-line/70 bg-paper">
         <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 py-3 sm:px-8">
           <Logo />
           <div className="ml-auto flex items-center gap-2">
@@ -378,7 +378,7 @@ export function Dashboard() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-24 sm:px-8">
         {wrapped && (
-          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[24px] border border-line bg-night px-5 py-4 text-white sm:px-6">
+          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[8px] border border-line bg-night px-5 py-4 text-white sm:px-6">
             <p className="text-lg font-semibold">
               Your {wrapped.year} with AI is ready.
               <span className="ml-2 font-normal text-white/70">
@@ -415,7 +415,7 @@ export function Dashboard() {
           {tools.map((t) => (
             <span
               key={t}
-              className="flex h-10 items-center gap-2 rounded-full border border-line bg-sheet pr-4 pl-1.5 text-sm font-medium"
+              className="flex h-10 items-center gap-2 rounded-[4px] border border-line bg-sheet pr-4 pl-1.5 text-sm font-medium"
             >
               <ToolAvatar tool={t} size="sm" className="rounded-full" />
               {TOOLS[t].name}
@@ -423,7 +423,7 @@ export function Dashboard() {
           ))}
           <Link
             href="/connect"
-            className="flex h-10 items-center gap-1.5 rounded-full border border-dashed border-ink/25 px-4 text-sm font-medium text-ink-soft hover:border-ink/50 hover:text-ink"
+            className="flex h-10 items-center gap-1.5 rounded-[4px] border border-dashed border-ink/25 px-4 text-sm font-medium text-ink-soft hover:border-ink/50 hover:text-ink"
           >
             <Plus className="size-4" aria-hidden /> Add AI
           </Link>
@@ -431,7 +431,7 @@ export function Dashboard() {
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[clamp(2.5rem,6vw,4rem)] leading-[0.95] font-bold tracking-[-0.04em] squeeze">
+            <h1 className="text-[clamp(2.5rem,6vw,4rem)] leading-[0.95] font-bold squeeze">
               {stats.range.title}
             </h1>
           </div>
@@ -439,7 +439,7 @@ export function Dashboard() {
             <div
               role="radiogroup"
               aria-label="Period"
-              className="inline-flex rounded-full bg-wash p-1"
+              className="inline-flex rounded-[4px] bg-wash p-1"
             >
               {PERIODS.map((p) => (
                 <button
@@ -452,7 +452,7 @@ export function Dashboard() {
                     setOffset(0);
                   }}
                   className={cn(
-                    "h-9 rounded-full px-4 text-sm font-medium transition-colors",
+                    "h-9 rounded-[4px] px-4 text-sm font-medium transition-colors",
                     period === p.value ? "bg-neon text-night" : "text-ink-soft hover:text-ink",
                   )}
                 >
@@ -548,7 +548,7 @@ export function Dashboard() {
               <button
                 type="button"
                 onClick={() => setHideNames((h) => !h)}
-                className="-my-2 flex min-h-11 items-center gap-1.5 rounded-full px-2 hover:text-ink"
+                className="-my-2 flex min-h-11 items-center gap-1.5 rounded-[4px] px-2 hover:text-ink"
                 aria-pressed={hideNames}
               >
                 {hideNames ? (

@@ -34,7 +34,7 @@ function Segmented<T extends string>({
           <label
             key={o.value}
             className={cn(
-              "relative flex h-9 cursor-pointer items-center rounded-full px-4 text-sm font-medium has-focus-visible:outline-3 has-focus-visible:outline-neon",
+              "relative flex h-9 cursor-pointer items-center rounded-[4px] px-4 text-sm font-medium has-focus-visible:outline-3 has-focus-visible:outline-neon",
               value === o.value
                 ? "bg-sheet shadow-[0_1px_2px_rgba(25,21,65,0.15)]"
                 : "text-ink-soft",
@@ -130,12 +130,12 @@ export function ShareSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto rounded-[28px] bg-sheet p-0 sm:max-w-3xl">
+      <DialogContent className="max-h-[92vh] gap-0 overflow-y-auto rounded-[8px] bg-sheet p-0 sm:max-w-3xl">
         <div className="grid sm:grid-cols-[1fr_1.05fr]">
-          <div className="flex items-center justify-center bg-paper p-6 sm:rounded-l-[28px] sm:p-8">
+          <div className="flex items-center justify-center bg-paper p-6 sm:rounded-l-[8px] sm:p-8">
             <div
               className={cn(
-                "relative w-full overflow-hidden rounded-[18px] bg-wash shadow-[0_20px_40px_-20px_rgba(25,21,65,0.45)]",
+                "relative w-full overflow-hidden rounded-[4px] bg-wash shadow-[0_20px_40px_-20px_rgba(25,21,65,0.45)]",
                 format === "post" ? "aspect-[4/5] max-w-72" : "aspect-[9/16] max-w-56",
               )}
             >
@@ -161,7 +161,7 @@ export function ShareSheet({
 
           <div className="flex flex-col gap-6 p-6 sm:p-8">
             <div>
-              <DialogTitle className="text-3xl leading-tight font-bold tracking-[-0.03em] squeeze">
+              <DialogTitle className="text-3xl leading-tight font-bold squeeze">
                 Share your {stats.range.title}
               </DialogTitle>
               <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
@@ -206,7 +206,7 @@ export function ShareSheet({
             </fieldset>
 
             {hasValue && (
-              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[16px] bg-paper px-4 py-2.5">
+              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[4px] bg-paper px-4 py-2.5">
                 <span>
                   <span className="block text-[15px] font-medium">Show what it was worth</span>
                   <span className="block text-sm text-ink-soft">
@@ -224,7 +224,7 @@ export function ShareSheet({
               </label>
             )}
 
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[16px] bg-paper px-4">
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-[4px] bg-paper px-4">
               <span className="text-[15px] font-medium">Show token count</span>
               <input
                 type="checkbox"

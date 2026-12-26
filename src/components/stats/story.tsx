@@ -26,18 +26,14 @@ function Big({ children, className }: { children: string; className?: string }) 
           ? "text-[27cqw]"
           : "text-[21cqw]";
   return (
-    <p className={cn(size, "leading-[0.8] font-extrabold num tracking-[-0.04em]", className)}>
+    <p className={cn(size, "leading-[0.8] font-bold num tracking-[-0.04em]", className)}>
       {children}
     </p>
   );
 }
 
 function Lead({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-[11cqw] leading-[1.02] font-bold tracking-[-0.03em] squeeze text-balance">
-      {children}
-    </p>
-  );
+  return <p className="text-[11cqw] leading-[1.02] font-bold squeeze text-balance">{children}</p>;
 }
 
 function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): Slide[] {
@@ -49,9 +45,7 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
       body: (
         <>
           <p className="text-[4.6cqw] opacity-75">{s.range.title}</p>
-          <p className="mt-3 text-[20cqw] leading-[0.88] font-extrabold tracking-[-0.045em] squeeze">
-            Your {noun} with AI.
-          </p>
+          <p className="mt-3 text-[20cqw] leading-[0.88] font-bold squeeze">Your {noun} with AI.</p>
           <p className="mt-[6cqw] text-[4.6cqw] opacity-75">
             Tap or press the right arrow to continue.
           </p>
@@ -170,7 +164,7 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
         body: (
           <>
             <Lead>Your biggest month was</Lead>
-            <p className="mt-[3cqw] text-[19cqw] leading-[0.86] font-extrabold tracking-[-0.045em] squeeze">
+            <p className="mt-[3cqw] text-[19cqw] leading-[0.86] font-bold squeeze">
               {best.long.split(" ")[0]}
             </p>
             <p className="mt-[3cqw] text-[5.4cqw]">{formatInt(best.total)} prompts.</p>
@@ -199,9 +193,7 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
             <ol className="mt-[7cqw] space-y-[4cqw]">
               {top.map((p, i) => (
                 <li key={p.name} className="flex items-baseline gap-4">
-                  <span className="text-[9cqw] leading-none font-extrabold num text-ultra">
-                    {i + 1}
-                  </span>
+                  <span className="text-[9cqw] leading-none font-bold num text-ultra">{i + 1}</span>
                   <span className="min-w-0">
                     <span className="block truncate text-[6cqw] leading-tight font-bold">
                       {p.name}
@@ -286,7 +278,7 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
       body: (
         <>
           <Lead>Your AI personality</Lead>
-          <p className="mt-[4cqw] text-[18cqw] leading-[0.86] font-extrabold tracking-[-0.045em] squeeze">
+          <p className="mt-[4cqw] text-[18cqw] leading-[0.86] font-bold squeeze">
             {s.archetype.name}
           </p>
           <p className="mt-[6cqw] max-w-sm text-[5.2cqw] leading-snug">{s.archetype.line}</p>
@@ -359,7 +351,7 @@ export function Story({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-night/70 backdrop-blur-sm" />
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-night/85" />
         <DialogPrimitive.Popup
           aria-label={`Your ${stats.range.title} recap`}
           onKeyDown={onKey}

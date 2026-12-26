@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Pixelify_Sans, Poppins } from "next/font/google";
+import { Chakra_Petch, JetBrains_Mono, Tilt_Neon } from "next/font/google";
 import { CursorTag } from "@/components/cursor-tag";
 import "./globals.css";
 
-const poppins = Poppins({
-  variable: "--font-poppins",
+const chakra = Chakra_Petch({
+  variable: "--font-chakra",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
 
-const pixelify = Pixelify_Sans({
-  variable: "--font-pixelify",
+const tilt = Tilt_Neon({
+  variable: "--font-tilt",
   subsets: ["latin"],
 });
 
@@ -29,15 +29,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c0720",
+  themeColor: "#07070f",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${poppins.variable} ${pixelify.variable} ${jetbrains.variable} h-full`}
-    >
+    <html lang="en" className={`${chakra.variable} ${tilt.variable} ${jetbrains.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         {children}
         <CursorTag />
