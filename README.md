@@ -4,34 +4,23 @@
 
 You also get active days, streaks, peak hours, top projects, a recap to tap through and a card to share.
 
-> TokAi is new and in active development. The site is at [usetokai.vercel.app](https://usetokai.vercel.app). The CLI will be on npm as `tokai-cli`; until then, run it from source as shown below. The `tokai` package on npm is a different project.
-
 ## Try it
 
-You need Node.js 20.9 or newer.
+You need Claude Code and Node.js 20 or newer.
 
 ```bash
-git clone https://github.com/sabbirzzaman/tokai.git
-cd tokai
-npm install
-npm run dev
+npx tokai-cli
 ```
 
-Then, in a second terminal:
+It prints a summary and opens your stats at [usetokai.vercel.app](https://usetokai.vercel.app). To look around without your own data, open the site and pick the sample.
+
+To check exactly what would be passed to the site, without opening a browser:
 
 ```bash
-npm run cli -- --site http://localhost:3000
+npx tokai-cli --json
 ```
 
-It prints a summary and opens your stats on your local copy of the site. To look around without your own data, open the site and pick the sample.
-
-To see the numbers without opening a browser, or to check exactly what would be passed to the site:
-
-```bash
-npm run cli -- --json
-```
-
-Run `npm run cli -- --help` for all options.
+Run `npx tokai-cli --help` for all options. The `tokai` package on npm is a different project.
 
 ## What works today
 
@@ -59,6 +48,23 @@ To check this yourself, start with [`cli/src/claude-code.ts`](cli/src/claude-cod
 - **Importing twice is safe.** Each day is stored once per AI and never added twice. If Claude Code has deleted a day's logs since your last import, the saved numbers stay.
 
 ## Development
+
+You need Node.js 20.9 or newer.
+
+```bash
+git clone https://github.com/sabbirzzaman/tokai.git
+cd tokai
+npm install
+npm run dev
+```
+
+Then, in a second terminal, count your own logs and open them on your local copy:
+
+```bash
+npm run cli -- --site http://localhost:3000
+```
+
+Other commands:
 
 ```bash
 npm test           # unit tests
