@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ToolAvatar } from "@/components/tool-avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useAccount } from "@/lib/account";
+import { ACCOUNTS_ON } from "@/lib/account-config";
 import { formatShort } from "@/lib/dates";
 import { formatInt } from "@/lib/format";
 import { deleteAll, removeTool, type Snapshot } from "@/lib/store";
@@ -22,6 +25,18 @@ export function sourcesOf(records: Snapshot["own"]) {
     }
   }
   return [...map.entries()].map(([tool, v]) => ({ tool, ...v }));
+}
+
+function AccountRow() {
+  const account = useAccount();
+  return (
+    <p className="mt-6 text-[15px] leading-relaxed text-ink-soft">
+      {account ? `You're logged in as ${account.name}. ` : "You're not logged in. "}
+      <Link href="/account" className="text-neon underline-offset-4 hover:underline">
+        {account ? "See what's in your account" : "About accounts"}
+      </Link>
+    </p>
+  );
 }
 
 export function DataDialog({
@@ -78,6 +93,8 @@ export function DataDialog({
           </p>
         )}
 
+        {ACCOUNTS_ON && <AccountRow />}
+
         <div className="mt-6">
           {confirm ? (
             <div className="rounded-[4px] bg-destructive/8 p-4" role="alert">
@@ -86,7 +103,7 @@ export function DataDialog({
               </p>
               <div className="mt-3 flex gap-2">
                 <Button
-                  className="bg-destructive text-white hover:bg-destructive/90"
+                  className="text-white [--edge:var(--color-line)] [--fill:#c22a3f] hover:[--fill:#a82236]"
                   onClick={() => {
                     deleteAll();
                     setConfirm(false);

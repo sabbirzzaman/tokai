@@ -1,0 +1,20 @@
+// Runs TokAi's accounts on your own computer: npx supabase start
+// The live project is set up in the Supabase dashboard, not from this file.
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "tokai",
+  "db": { "major_version": 17 },
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:*/auth/callback"],
+    // GitHub is the only way in, so there are no passwords to keep.
+    "email": { "enabled": false },
+    "external": {
+      "github": {
+        "enabled": true,
+        "client_id": "env(GITHUB_CLIENT_ID)",
+        "secret": "env(GITHUB_CLIENT_SECRET)",
+      },
+    },
+  },
+}

@@ -51,7 +51,7 @@ To check this yourself, start with [`cli/src/claude-code.ts`](cli/src/claude-cod
 
 ## Development
 
-You need Node.js 20.9 or newer.
+You need Node.js 22 or newer.
 
 ```bash
 git clone https://github.com/sabbirzzaman/tokai.git
@@ -65,6 +65,8 @@ Then, in a second terminal, count your own logs and open them on your local copy
 ```bash
 npm run cli -- --site http://localhost:3000
 ```
+
+Accounts are optional and off by default. To work on them, make a Supabase project with GitHub login, run the SQL in `supabase/migrations`, and copy `.env.example` to `.env.local` with your project's URL and publishable key.
 
 Other commands:
 
