@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CLI_COMMAND } from "@/lib/agent-prompt";
 
 const WHAT_IT_DOES = [
-  "Reads Claude Code's logs in ~/.claude on your computer",
+  "Reads Claude Code's logs and prompt history in ~/.claude on your computer",
   "Adds them up per day: prompts, tokens, models and folder names",
   "Opens your stats here, with the totals inside the link",
 ];
@@ -59,14 +59,14 @@ export function CliConnect() {
           <p>
             <strong className="font-semibold">No upload, no account.</strong> The totals ride in the
             part of the link after #, which browsers never send to a server. Message text, code and
-            file contents are never read into the output.
+            file contents never go into the output.
           </p>
         </div>
         <div className="flex gap-3 rounded-[18px] bg-sheet p-5 leading-relaxed shadow-[0_1px_0_#dfddec]">
           <RefreshCw className="mt-0.5 size-5 shrink-0 text-ultra" aria-hidden />
           <p>
             <strong className="font-semibold">Run it again whenever you like.</strong> Your stats
-            update, and days you&apos;ve already imported are replaced, never counted twice.
+            update, and days you&apos;ve already imported are never counted twice.
           </p>
         </div>
       </section>

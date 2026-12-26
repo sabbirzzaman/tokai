@@ -252,6 +252,30 @@ function buildSlides(s: PeriodStats, plan: number | null, onShare: () => void): 
     });
   }
 
+  // Only say someone took the day off when a later day proves the import covers it.
+  const dec25 = s.dayTotals.findIndex((x) => x.d.endsWith("-12-25"));
+  const dec25Prompts = s.dayTotals[dec25]?.total ?? 0;
+  const seenAfter = s.dayTotals.slice(dec25 + 1).some((x) => x.total > 0);
+  if (s.range.period === "year" && dec25 >= 0 && (dec25Prompts > 0 || seenAfter)) {
+    slides.push({
+      bg: "#FFC83D",
+      fg: "dark",
+      body: (
+        <>
+          <Lead>Did you take December 25 off?</Lead>
+          <div className="mt-[4cqw]">
+            <Big>{dec25Prompts > 0 ? "Nope" : "Yes"}</Big>
+          </div>
+          <p className="mt-[6cqw] max-w-sm text-[5.2cqw] leading-snug">
+            {dec25Prompts > 0
+              ? `${formatInt(dec25Prompts)} ${dec25Prompts === 1 ? "prompt" : "prompts"} that day.`
+              : "Not a single prompt that day."}
+          </p>
+        </>
+      ),
+    });
+  }
+
   if (s.archetype) {
     slides.push({
       bg: "#2BD99F",

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { parseAgentJson, type AgentImport } from "@/lib/agent-import";
 import { IMPORT_HASH_KEY } from "@/lib/payload";
+import { COUNTDOWN_PATH, COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
 import { importDays } from "@/lib/store";
 import { TOOLS } from "@/lib/tools";
 import { Summary } from "./prompt-connect";
@@ -122,6 +123,14 @@ export function LinkImport() {
   }
 
   const { value } = state;
+  const countdown =
+    countdownSeason(new Date()) !== null &&
+    value.records.some((r) => r.prompts > 0 && r.d.startsWith(`${COUNTDOWN_YEAR}-`));
+  const saveAndGo = (path: string) => {
+    importDays(value.records);
+    firstRead = null;
+    router.push(path);
+  };
   return (
     <div className="max-w-3xl">
       <p className="flex items-center gap-2 text-sm font-medium text-[#0b7a55]">
@@ -137,21 +146,23 @@ export function LinkImport() {
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#0b7a55]" aria-hidden />
         <p>
           Only daily numbers, model names and folder names. They&apos;ll be saved in this browser.
-          Days you&apos;ve imported before are replaced, not added twice.
+          Days you&apos;ve imported before are updated, not added twice.
         </p>
       </div>
       <div className="mt-8 flex flex-wrap gap-3">
+        {countdown && (
+          <Button size="lg" onClick={() => saveAndGo(COUNTDOWN_PATH)}>
+            Save and play my {COUNTDOWN_YEAR}
+          </Button>
+        )}
         <Button
           size="lg"
-          onClick={() => {
-            importDays(value.records);
-            firstRead = null;
-            router.push("/stats");
-          }}
+          variant={countdown ? "outline" : "default"}
+          onClick={() => saveAndGo("/stats")}
         >
-          Add to my stats
+          {countdown ? "Save and see my stats" : "Add to my stats"}
         </Button>
-        <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+        <Link href="/" className={buttonVariants({ variant: "ghost", size: "lg" })}>
           Don&apos;t save
         </Link>
       </div>

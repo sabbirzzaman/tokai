@@ -1,6 +1,16 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Database, Eye, EyeOff, Play, Plus, Share2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Database,
+  Eye,
+  EyeOff,
+  Play,
+  Plus,
+  Share2,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
 import { use, useMemo, useState } from "react";
 import { browser } from "react-dom";
@@ -11,6 +21,7 @@ import { ToolAvatar } from "@/components/tool-avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDay, type Period } from "@/lib/dates";
 import { formatCompact, formatInt, formatPct } from "@/lib/format";
+import { COUNTDOWN_PATH, countdownSeason, recapSeason } from "@/lib/season";
 import { computeStats, headline, type PeriodStats } from "@/lib/stats";
 import { SAMPLE_PLAN, setSample, usePlan, useTokAi } from "@/lib/store";
 import { TOOLS } from "@/lib/tools";
@@ -311,7 +322,8 @@ export function Dashboard() {
   }
 
   const tools = [...new Set(snap.records.map((r) => r.tool))];
-  const wrapped = wrappedSeason(new Date());
+  const wrapped = recapSeason(new Date());
+  const countdown = countdownSeason(new Date()) !== null;
 
   return (
     <>
@@ -370,20 +382,31 @@ export function Dashboard() {
             <p className="text-lg font-semibold">
               Your {wrapped.year} with AI is ready.
               <span className="ml-2 font-normal text-white/70">
-                Months, money and your biggest projects.
+                {countdown
+                  ? "Every day a firework, all in 12 seconds."
+                  : "Months, money and your biggest projects."}
               </span>
             </p>
+            {countdown && (
+              <Link
+                href={COUNTDOWN_PATH}
+                className={cn(buttonVariants({ variant: "light", size: "sm" }), "sm:ml-auto")}
+              >
+                <Sparkles aria-hidden /> Play the countdown
+              </Link>
+            )}
             <Button
-              variant="light"
+              variant={countdown ? "default" : "light"}
               size="sm"
-              className="ml-auto"
+              className={countdown ? "bg-white/15 hover:bg-white/25" : "ml-auto"}
               onClick={() => {
                 setPeriod("year");
                 setOffset(wrapped.offset);
                 setStory(true);
               }}
             >
-              <Play className="fill-current" aria-hidden /> Play my year
+              <Play className="fill-current" aria-hidden />{" "}
+              {countdown ? "Year recap" : "Play my year"}
             </Button>
           </div>
         )}
@@ -569,16 +592,4 @@ export function Dashboard() {
 
 function formatHourShort(h: number) {
   return h < 12 ? `${h} am` : h === 12 ? "noon" : `${h - 12} pm`;
-}
-
-/**
- * Year-in-review season: Nov 20 to Jan 15. In January it offers last year.
- * Returns the year and the period offset to open, or null out of season.
- */
-function wrappedSeason(today: Date): { year: number; offset: number } | null {
-  const m = today.getMonth();
-  const d = today.getDate();
-  if ((m === 10 && d >= 20) || m === 11) return { year: today.getFullYear(), offset: 0 };
-  if (m === 0 && d <= 15) return { year: today.getFullYear() - 1, offset: -1 };
-  return null;
 }
