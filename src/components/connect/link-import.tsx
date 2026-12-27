@@ -112,7 +112,7 @@ export function LinkImport() {
           className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-soft"
         >
           {state.kind === "empty"
-            ? "This page opens when you run npx tokai-cli in a terminal. It reads your coding agent's logs and sends the totals here."
+            ? "This page opens when you run npx tokai-cli in a terminal. It reads your coding agent's logs and passes the daily totals to this page inside the link."
             : state.message}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

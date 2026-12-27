@@ -18,6 +18,7 @@ import { COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
 import { cn } from "@/lib/utils";
 
 const REPO = "https://github.com/sabbirzzaman/tokai";
+const NPM = "https://www.npmjs.com/package/tokai-cli";
 
 const STEPS = [
   {
@@ -30,7 +31,7 @@ const STEPS = [
   },
   {
     title: "Walk in",
-    body: "Your browser opens your stats: your year at API prices next to your plan, streaks and peak hours. The city on this page becomes yours.",
+    body: "Your browser opens your stats: your active days, streaks and peak hours, and what the days with full logs would cost at API prices, next to your plan. The city on this page becomes yours.",
   },
 ];
 
@@ -57,7 +58,7 @@ const FAQ = [
   },
   {
     q: "Where does my data go?",
-    a: "It stays on your device. Your browser keeps the daily totals, and you can delete them from the stats page at any time. Share cards and videos are made in your browser too.",
+    a: "Your chats, code and files stay on your computer. The command adds up daily totals there and passes them to this site inside the link it opens, after the #. Browsers don't send that part to a server. The totals hold numbers, model names and project folder names. If you add them to your stats, they're saved in your browser, and you can delete them from the stats page at any time. Share cards and videos are made in your browser too.",
   },
 ];
 
@@ -255,9 +256,12 @@ export default async function Home() {
       <footer className="border-t border-line bg-night">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-4 px-5 py-8 text-sm text-ink-soft sm:px-8">
           <Logo />
-          <p>Counts how you use AI. Never reads what you said.</p>
+          <p>Counts how you use AI. Never keeps what you said.</p>
           <a href={REPO} className="py-2 hover:text-ink sm:ml-auto">
             Code on GitHub
+          </a>
+          <a href={NPM} className="py-2 hover:text-ink">
+            Package on npm
           </a>
         </div>
       </footer>

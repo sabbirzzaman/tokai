@@ -1,4 +1,5 @@
 import { CLI_COMMAND } from "@/lib/agent-prompt";
+import { addDays, dayKey } from "@/lib/dates";
 import { formatInt } from "@/lib/format";
 import { formatUsd } from "@/lib/pricing";
 import { sampleRecords } from "@/lib/sample";
@@ -6,13 +7,21 @@ import { apiValue } from "@/lib/value";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
-/** What the command prints, word for word, with the sample year's numbers. */
+/** How long Claude Code keeps its detailed logs by default. */
+const LOG_DAYS = 30;
+
+/**
+ * What the command prints, word for word, with the sample year's numbers. Only
+ * the last 30 days have tokens and dollars, as on most people's computers.
+ */
 export function SampleTerminal({ today }: { today: Date }) {
   const year = String(today.getFullYear());
   const days = sampleRecords(today)
     .filter((r) => r.tool === "claude-code" && r.d.startsWith(year) && r.prompts > 0)
     .sort((a, b) => a.d.localeCompare(b.d));
-  const { dollars, pricedTokens } = apiValue(days);
+  const logsFrom = dayKey(addDays(today, -LOG_DAYS));
+  const priced = days.filter((r) => r.d >= logsFrom);
+  const { dollars, pricedTokens } = apiValue(priced);
   const prompts = days.reduce((sum, d) => sum + d.prompts, 0);
   return (
     <figure className="overflow-hidden rounded-[8px] border border-line bg-night">
@@ -35,6 +44,12 @@ export function SampleTerminal({ today }: { today: Date }) {
           {compact.format(pricedTokens)} tokens
         </p>
         <p className="text-neon">{formatUsd(dollars)} at API list prices</p>
+        {priced.length < days.length && (
+          <p>
+            The dollars cover {formatInt(priced.length)} of those days. Claude Code deletes its
+            detailed logs after 30 days unless you raise cleanupPeriodDays in its settings.
+          </p>
+        )}
         <p className="mt-5">Opened your stats in the browser. Only these totals were sent to it.</p>
       </div>
     </figure>

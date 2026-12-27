@@ -20,7 +20,7 @@ To check exactly what would be passed to the site, without opening a browser:
 npx tokai-cli --json
 ```
 
-Run `npx tokai-cli --help` for all options. The `tokai` package on npm is a different project.
+Run `npx tokai-cli --help` for all options. The package is [`tokai-cli` on npm](https://www.npmjs.com/package/tokai-cli), published from [`cli/`](cli) in this repo. The `tokai` package on npm is a different project.
 
 ## What works today
 
