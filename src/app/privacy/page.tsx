@@ -87,8 +87,14 @@ export default function Page() {
             <p>
               The site runs on Vercel{ACCOUNTS_ON && ", and accounts are stored at Supabase"}. Like
               any web host, {ACCOUNTS_ON ? "they see" : "it sees"} the IP address of visitors and{" "}
-              {ACCOUNTS_ON ? "keep" : "keeps"} technical logs for a while. We use no analytics, no
-              ads and no cookies.
+              {ACCOUNTS_ON ? "keep" : "keeps"} technical logs for a while. We use no ads and no
+              cookies.
+            </p>
+            <p>
+              <strong>Page visits are counted</strong> with Vercel Web Analytics: which page and
+              when, the site you came from, your rough location, and your device and browser. Your
+              stats are never part of that
+              {ACCOUNTS_ON && ", and visits aren't linked to your account"}.
             </p>
           </Part>
 
