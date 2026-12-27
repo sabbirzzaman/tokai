@@ -34,7 +34,8 @@ Run `npx tokai-cli --help` for all options. The package is [`tokai-cli` on npm](
 
 - **Your chats stay on your computer.** The CLI reads Claude Code's logs in `~/.claude/projects` and its prompt history in `~/.claude/history.jsonl`, and outputs only daily numbers, model names and project folder names. It never outputs messages, code or file contents.
 - **The hand-off to the site isn't uploaded.** The totals travel in the part of the link after `#`, which browsers don't send to servers. The page reads it, then clears it from the address bar.
-- **Your stats are saved in your browser only.** There are no accounts and no analytics. You can delete everything from the stats page.
+- **Your stats are saved in your browser only.** There are no accounts. You can delete everything from the stats page.
+- **Page visits are counted, your stats aren't.** The site uses Vercel Web Analytics, which sets no cookies. Before anything is sent, [`src/lib/visit-url.ts`](src/lib/visit-url.ts) cuts the address down to the page, so the part after `#` never leaves your browser.
 - **The share card is drawn in your browser too.** It has numbers only, never project names, and nothing is uploaded to make it.
 
 To check this yourself, start with [`cli/src/claude-code.ts`](cli/src/claude-code.ts) and [`cli/src/history.ts`](cli/src/history.ts) (what is counted), [`cli/src/index.ts`](cli/src/index.ts) (what is read and passed on) and [`src/lib/card.ts`](src/lib/card.ts) (what a share card contains).

@@ -58,7 +58,7 @@ const FAQ = [
   },
   {
     q: "Where does my data go?",
-    a: "Your chats, code and files stay on your computer. The command adds up daily totals there and passes them to this site inside the link it opens, after the #. Browsers don't send that part to a server. The totals hold numbers, model names and project folder names. If you add them to your stats, they're saved in your browser, and you can delete them from the stats page at any time. Share cards and videos are made in your browser too.",
+    a: "Your chats, code and files stay on your computer. The command adds up daily totals there and passes them to this site inside the link it opens, after the #. Browsers don't send that part to a server. The totals hold numbers, model names and project folder names. If you add them to your stats, they're saved in your browser, and you can delete them from the stats page at any time. Share cards and videos are made in your browser too. We count page visits with Vercel, without cookies, and your stats are never part of that.",
   },
 ];
 

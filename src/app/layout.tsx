@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SITE } from "@/lib/brand";
 import { Chakra_Petch, JetBrains_Mono, Tilt_Neon } from "next/font/google";
 import { CursorTag } from "@/components/cursor-tag";
+import { VisitCount } from "@/components/visit-count";
 import "./globals.css";
 
 const chakra = Chakra_Petch({
@@ -40,6 +41,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <CursorTag />
+        {/* Only on the live site, so local copies and previews count nothing. */}
+        {process.env.VERCEL_ENV === "production" && <VisitCount />}
       </body>
     </html>
   );
