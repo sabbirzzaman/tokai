@@ -1,11 +1,13 @@
-import { addDays, dayKey, startOfDay, weekdayIndex } from "./dates";
+import { addDays, dayKey, weekdayIndex } from "./dates";
 import type { ModelUsage } from "./pricing";
 import type { ToolId } from "./tools";
 import type { DayRecord } from "./types";
 
 /**
- * Deterministic demo data so people can explore the dashboard before
- * connecting anything. Always labelled "Sample data" in the UI.
+ * A made-up year, so people can explore the dashboard before connecting
+ * anything. Every day has its own seed, so a date always looks the same. It
+ * covers all of 2026, and carries on to today after that. Labelled "Sample
+ * data" in the UI, except in a `#demo-clean` recording (demo.ts).
  */
 
 function mulberry32(seed: number) {
@@ -31,8 +33,6 @@ type Profile = {
   projects: string[];
   /** Relative weight for each hour of the day. */
   hourWeights: number[];
-  /** Days ago this tool was first used. */
-  since: number;
 };
 
 const curve = (peaks: [number, number, number][]) =>
@@ -47,8 +47,8 @@ const PROFILES: Profile[] = [
   {
     tool: "claude-code",
     exact: true,
-    weekdayChance: 0.78,
-    weekendChance: 0.45,
+    weekdayChance: 0.9,
+    weekendChance: 0.28,
     prompts: [14, 96],
     promptsPerSession: 7,
     // Agent loops re-read the context on every step, so cache reads dominate.
@@ -63,13 +63,12 @@ const PROFILES: Profile[] = [
       [15, 2, 0.7],
       [23, 1.8, 1],
     ]),
-    since: 300,
   },
   {
     tool: "chatgpt",
     exact: false,
-    weekdayChance: 0.62,
-    weekendChance: 0.55,
+    weekdayChance: 0.55,
+    weekendChance: 0.25,
     prompts: [4, 34],
     promptsPerSession: 4,
     tokensPerPrompt: { input: 140, output: 520, cache: 0 },
@@ -89,13 +88,12 @@ const PROFILES: Profile[] = [
       [10, 2, 0.8],
       [20, 2, 0.9],
     ]),
-    since: 400,
   },
   {
     tool: "claude",
     exact: false,
     weekdayChance: 0.34,
-    weekendChance: 0.4,
+    weekendChance: 0.15,
     prompts: [3, 22],
     promptsPerSession: 5,
     tokensPerPrompt: { input: 260, output: 780, cache: 0 },
@@ -105,7 +103,6 @@ const PROFILES: Profile[] = [
       [13, 2.5, 0.6],
       [22, 2, 0.7],
     ]),
-    since: 220,
   },
 ];
 
@@ -132,30 +129,51 @@ function pickWeighted(rand: () => number, entries: [string, number][]) {
 /** Sample mode assumes a made-up $200 plan so the value card has something to compare. */
 export const SAMPLE_PLAN = 200;
 
+const FIRST_DAY = new Date(2026, 0, 1);
+const LAST_DAY = new Date(2026, 11, 31);
+
+/** How busy each month is: a slow start, a push in spring, a big finish. */
+const MONTHS = [0.55, 0.6, 0.72, 0.92, 0.95, 0.72, 0.62, 0.66, 0.78, 0.85, 1.15, 1.3];
+
+/** Spans of MM-DD, first and last day included. */
+type Span = [string, string];
+const within = (spans: Span[], day: string) => spans.some(([a, b]) => day >= a && day <= b);
+/** Time off: hardly any AI. */
+const QUIET: Span[] = [
+  ["02-16", "02-22"],
+  ["06-29", "07-12"],
+  ["09-07", "09-13"],
+  ["12-24", "12-26"],
+];
+/** Coding every day: six weeks in spring, and both ends of the year. */
+const DAILY: Span[] = [
+  ["01-01", "01-01"],
+  ["04-06", "05-17"],
+  ["12-27", "12-31"],
+];
+
 let cached: { key: string; records: DayRecord[] } | null = null;
 
 export function sampleRecords(today = new Date()): DayRecord[] {
-  const t = startOfDay(today);
-  const key = dayKey(t);
+  const last = today > LAST_DAY ? today : LAST_DAY;
+  const key = dayKey(last);
   if (cached?.key === key) return cached.records;
 
-  const rand = mulberry32(20261128);
   const records: DayRecord[] = [];
-  const totalDays = 420;
-
-  for (let ago = totalDays; ago >= 0; ago--) {
-    const date = addDays(t, -ago);
+  for (let i = 0, date = FIRST_DAY; dayKey(date) <= key; date = addDays(FIRST_DAY, ++i)) {
+    const rand = mulberry32(Math.imul(i + 1, 0x9e3779b1));
     const weekend = weekdayIndex(date) >= 5;
-    // A couple of "off" weeks a year, and a slow ramp-up in usage.
-    const vacation = ago % 97 < 5;
-    const ramp = 0.55 + 0.45 * (1 - ago / totalDays);
+    const day = dayKey(date).slice(5);
+    const quiet = within(QUIET, day);
+    const daily = within(DAILY, day);
+    const pace = MONTHS[date.getMonth()] * (weekend ? 0.5 : 1) * (quiet ? 0.4 : 1);
 
     for (const p of PROFILES) {
-      const chance = (weekend ? p.weekendChance : p.weekdayChance) * (vacation ? 0.15 : 1);
-      if (ago > p.since || rand() > chance) continue;
+      const chance = (weekend ? p.weekendChance : p.weekdayChance) * (quiet ? 0.15 : 1);
+      if (rand() > chance && !(daily && p.tool === "claude-code")) continue;
 
       const [lo, hi] = p.prompts;
-      const prompts = Math.max(1, Math.round((lo + rand() * (hi - lo)) * ramp));
+      const prompts = Math.max(1, Math.round((lo + rand() * (hi - lo)) * pace));
       const sessions = Math.max(
         1,
         Math.round(prompts / (p.promptsPerSession * (0.6 + rand() * 0.8))),

@@ -9,7 +9,7 @@ import { useAccount } from "@/lib/account";
 import { ACCOUNTS_ON } from "@/lib/account-config";
 import { formatShort } from "@/lib/dates";
 import { formatInt } from "@/lib/format";
-import { deleteAll, removeTool, type Snapshot } from "@/lib/store";
+import { deleteAll, leaveDemo, removeTool, type Snapshot } from "@/lib/store";
 import { TOOLS, type ToolId } from "@/lib/tools";
 
 export function sourcesOf(records: Snapshot["local"]) {
@@ -54,6 +54,26 @@ export function DataDialog({
   const sources = sourcesOf(snap.local);
   const bytes = new Blob([JSON.stringify(snap.local)]).size;
 
+  // Nothing in a demo is the person's own, so there's nothing here to delete.
+  if (snap.demo) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="gap-0 rounded-[8px] bg-sheet p-6 sm:max-w-lg sm:p-8">
+          <DialogTitle className="text-3xl leading-tight font-bold squeeze">
+            This is the demo
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+            These numbers are made up. Your own saved stats haven&apos;t been touched, and come back
+            when you leave the demo or close this tab.
+          </DialogDescription>
+          <Button className="mt-6 self-start" onClick={leaveDemo}>
+            Leave the demo
+          </Button>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
     <Dialog
       open={open}
@@ -65,8 +85,8 @@ export function DataDialog({
       <DialogContent className="gap-0 rounded-[8px] bg-sheet p-6 sm:max-w-lg sm:p-8">
         <DialogTitle className="text-3xl leading-tight font-bold squeeze">Your data</DialogTitle>
         <DialogDescription className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-          TokAi keeps one row of totals per AI per day, plus the plan price you picked, in this
-          browser{snap.computers.length ? "" : " only"}. No messages, code or files.
+          TokAi keeps one row of totals per AI per day, plus the plan price and sound setting you
+          picked, in this browser{snap.computers.length ? "" : " only"}. No messages, code or files.
           {bytes > 2 ? ` That's ${formatInt(Math.ceil(bytes / 1024))} KB right now.` : ""}
         </DialogDescription>
 

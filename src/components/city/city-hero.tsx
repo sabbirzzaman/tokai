@@ -19,6 +19,7 @@ import { browser } from "react-dom";
 import { useCity } from "@/components/city/use-city";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { APPROACH, drawCity, drawWeather, layout, RISE, WALK, type Scene } from "@/lib/city/draw";
+import { allowSound } from "@/lib/countdown/sound";
 import { canvasFont } from "@/lib/fonts";
 import { formatInt } from "@/lib/format";
 import { COUNTDOWN_PATH } from "@/lib/season";
@@ -262,7 +263,10 @@ export function CityHero({
   }, [countdown, router]);
 
   const enter = useCallback(() => {
-    if (countdown) return router.push(COUNTDOWN_PATH);
+    if (countdown) {
+      allowSound();
+      return router.push(COUNTDOWN_PATH);
+    }
     rootRef.current?.scrollIntoView({ block: "start" });
     setHover(false);
     setPhase(reducedMotion() ? "arrived" : "walking");

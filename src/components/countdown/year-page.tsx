@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon, Play, Share2, X } from "lucide-react";
+import { Moon, Play, Share2, Volume2, VolumeX, X } from "lucide-react";
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { browser } from "react-dom";
@@ -8,6 +8,8 @@ import { LOGO_ON_DARK, LogoArt } from "@/components/logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { RUN_UP } from "@/lib/countdown/draw";
 import { buildShow, decodeShow } from "@/lib/countdown/show";
+import { allowSound, setSound, useSoundtrack } from "@/lib/countdown/sound";
+import { isDemoHash } from "@/lib/demo";
 import { sampleRecords } from "@/lib/sample";
 import { COUNTDOWN_YEAR, midnightStart } from "@/lib/season";
 import { useTokAi } from "@/lib/store";
@@ -62,7 +64,9 @@ const clock = (ms: number) => {
 export function YearPage() {
   use(browser("The countdown is made from this browser's saved stats or the link's fragment."));
   const { own } = useTokAi();
-  const hash = useSyncExternalStore(onHash, () => window.location.hash);
+  const fragment = useSyncExternalStore(onHash, () => window.location.hash);
+  // "#demo" isn't somebody's year. The store has already taken it.
+  const hash = isDemoHash(fragment) ? "" : fragment;
   // A different link is a different countdown, so it starts from the top.
   return <Countdown key={hash} hash={hash} own={own} />;
 }
@@ -95,6 +99,7 @@ function Countdown({ hash, own }: { hash: string; own: DayRecord[] }) {
   const playing = startAt !== null && !waiting;
   const untilStart = midnightStart() - now;
   useWakeLock(waiting);
+  const sound = useSoundtrack(show, playing ? startAt : null);
 
   useEffect(() => {
     if (playing) return;
@@ -103,6 +108,7 @@ function Countdown({ hash, own }: { hash: string; own: DayRecord[] }) {
   }, [playing, waiting]);
 
   const play = (at: number) => {
+    allowSound();
     setNow(Date.now());
     setStartAt(at);
   };
@@ -140,6 +146,19 @@ function Countdown({ hash, own }: { hash: string; own: DayRecord[] }) {
                 Sample data
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setSound(!sound)}
+              className="flex h-11 items-center gap-2 rounded-[4px] px-3 text-sm font-medium hover:bg-white/15"
+            >
+              {sound ? (
+                <Volume2 className="size-5" aria-hidden />
+              ) : (
+                <VolumeX className="size-5" aria-hidden />
+              )}
+              <span className="sr-only">Turn the sound {sound ? "off" : "on"}</span>
+              <span aria-hidden>{sound ? "Sound on" : "Sound off"}</span>
+            </button>
             {primary && (
               <Link
                 href="/stats"

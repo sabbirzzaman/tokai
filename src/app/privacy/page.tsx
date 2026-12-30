@@ -44,8 +44,9 @@ export default function Page() {
             <p>
               <strong>Nothing is uploaded.</strong> The totals reach this site in the part of the
               link after #, which browsers don&apos;t send to servers. They&apos;re saved in your
-              browser only, and you can delete them under &quot;Your data&quot; on the stats page.
-              Share cards and videos are made in your browser too.
+              browser only, with the plan price and sound setting you pick, and you can delete them
+              under &quot;Your data&quot; on the stats page. Share cards and videos are made in your
+              browser too.
             </p>
           </Part>
 
@@ -110,7 +111,7 @@ export default function Page() {
               </a>
               .
             </p>
-            <p>Last changed on December 27, 2026.</p>
+            <p>Last changed on December 31, 2026.</p>
           </Part>
         </div>
       </main>
