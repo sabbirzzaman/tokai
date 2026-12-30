@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { browser } from "react-dom";
 import { GateArt } from "@/components/city/gate-art";
 import { Skyline } from "@/components/city/skyline";
@@ -25,7 +25,8 @@ import { cityYear } from "@/lib/city/city";
 import { formatDay, type Period } from "@/lib/dates";
 import { formatCompact, formatInt, formatPct } from "@/lib/format";
 import { allowSound } from "@/lib/countdown/sound";
-import { COUNTDOWN_PATH, COUNTDOWN_YEAR, countdownSeason, recapSeason } from "@/lib/season";
+import { COUNTDOWN_PATH, countdownSeason, recapSeason } from "@/lib/season";
+import { firstView, showPersonality } from "@/lib/personality";
 import { computeStats, headline, type PeriodStats } from "@/lib/stats";
 import { SAMPLE_PLAN, setSample, usePlan, useTokAi, type Snapshot } from "@/lib/store";
 import { TOOLS } from "@/lib/tools";
@@ -300,10 +301,8 @@ export function Dashboard() {
 function Stats({ snap }: { snap: Snapshot }) {
   const savedPlan = usePlan();
   const plan = savedPlan ?? (snap.sample ? SAMPLE_PLAN : null);
-  const [period, setPeriod] = useState<Period>(snap.demo ? "year" : "month");
-  const [offset, setOffset] = useState(() =>
-    snap.demo ? COUNTDOWN_YEAR - new Date().getFullYear() : 0,
-  );
+  const [period, setPeriod] = useState<Period>(() => firstView(snap.demo).period);
+  const [offset, setOffset] = useState(() => firstView(snap.demo).offset);
   const [story, setStory] = useState(false);
   const [share, setShare] = useState(false);
   const [data, setData] = useState(false);
@@ -313,6 +312,12 @@ function Stats({ snap }: { snap: Snapshot }) {
     () => computeStats(snap.records, period, offset),
     [snap.records, period, offset],
   );
+  // The cursor's name tag says the same as the card. Without stats there's no card.
+  const personality = snap.records.length ? (stats.archetype?.name ?? null) : undefined;
+  useEffect(() => {
+    showPersonality(personality);
+    return () => showPersonality(undefined);
+  }, [personality]);
   const earliest = useMemo(
     () => snap.records.reduce((m, r) => (r.d < m ? r.d : m), "9999"),
     [snap.records],

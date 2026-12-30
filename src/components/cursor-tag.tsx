@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { firstView, useShownPersonality } from "@/lib/personality";
 import { useTokAi } from "@/lib/store";
 
 const COLORS = ["#2be5a0", "#2fe6ff", "#ffc83d", "#ff6cab", "#ff9a5c"];
@@ -12,28 +13,34 @@ const colorFor = (label: string) =>
 /**
  * A name tag that trails the mouse. Visitors get a name from the section
  * they're in (`data-cursor`); people with their own stats get their AI
- * personality. `data-cursor-off` hides it, so nothing floats over a show.
+ * personality: the one on the stats page while that's open, and elsewhere the
+ * one it opens on. `data-cursor-off` hides it, so nothing floats over a show.
  */
 export function CursorTag() {
-  const { own } = useTokAi();
+  const { own, demo } = useTokAi();
+  const shown = useShownPersonality();
   const ref = useRef<HTMLDivElement>(null);
   const path = usePathname();
   // The page is kept with it: a new page can open under a mouse that stays still.
   const [spot, setSpot] = useState<{ path: string; section: string } | null>(null);
-  const [personality, setPersonality] = useState<string | null>(null);
+  const [first, setFirst] = useState<string | null>(null);
+  const personality = shown === undefined ? first : shown;
   const label = spot?.path === path ? personality || spot.section || null : null;
 
   useEffect(() => {
     let live = true;
     // Loaded only for people with stats, to keep other pages light.
+    const { period, offset } = firstView(demo);
     const load = own.length
-      ? import("@/lib/stats").then((m) => m.computeStats(own, "year", 0).archetype?.name ?? null)
+      ? import("@/lib/stats").then(
+          (m) => m.computeStats(own, period, offset).archetype?.name ?? null,
+        )
       : Promise.resolve(null);
-    load.then((name) => live && setPersonality(name));
+    load.then((name) => live && setFirst(name));
     return () => {
       live = false;
     };
-  }, [own]);
+  }, [own, demo]);
 
   useEffect(() => {
     const mouse = window.matchMedia(
