@@ -16,6 +16,7 @@ import { use, useMemo, useState } from "react";
 import { browser } from "react-dom";
 import { GateArt } from "@/components/city/gate-art";
 import { Skyline } from "@/components/city/skyline";
+import { DemoLabel } from "@/components/demo-label";
 import { Logo } from "@/components/logo";
 import { SampleButton } from "@/components/sample-button";
 import { ToolAvatar } from "@/components/tool-avatar";
@@ -23,9 +24,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cityYear } from "@/lib/city/city";
 import { formatDay, type Period } from "@/lib/dates";
 import { formatCompact, formatInt, formatPct } from "@/lib/format";
-import { COUNTDOWN_PATH, countdownSeason, recapSeason } from "@/lib/season";
+import { allowSound } from "@/lib/countdown/sound";
+import { COUNTDOWN_PATH, COUNTDOWN_YEAR, countdownSeason, recapSeason } from "@/lib/season";
 import { computeStats, headline, type PeriodStats } from "@/lib/stats";
-import { SAMPLE_PLAN, setSample, usePlan, useTokAi } from "@/lib/store";
+import { SAMPLE_PLAN, setSample, usePlan, useTokAi, type Snapshot } from "@/lib/store";
 import { TOOLS } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import {
@@ -291,10 +293,17 @@ function EmptyState() {
 export function Dashboard() {
   use(browser("Stats are computed from data kept in this browser's localStorage."));
   const snap = useTokAi();
+  // A demo opens on its whole year, also when it's switched on or off here.
+  return <Stats key={snap.demo} snap={snap} />;
+}
+
+function Stats({ snap }: { snap: Snapshot }) {
   const savedPlan = usePlan();
   const plan = savedPlan ?? (snap.sample ? SAMPLE_PLAN : null);
-  const [period, setPeriod] = useState<Period>("month");
-  const [offset, setOffset] = useState(0);
+  const [period, setPeriod] = useState<Period>(snap.demo ? "year" : "month");
+  const [offset, setOffset] = useState(() =>
+    snap.demo ? COUNTDOWN_YEAR - new Date().getFullYear() : 0,
+  );
   const [story, setStory] = useState(false);
   const [share, setShare] = useState(false);
   const [data, setData] = useState(false);
@@ -357,7 +366,8 @@ export function Dashboard() {
         </div>
       </header>
 
-      {snap.sample && (
+      {snap.demo === "labelled" && <DemoLabel />}
+      {snap.sample && !snap.demo && (
         <div className="bg-sun text-night">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-8">
             <p className="font-medium">
@@ -389,7 +399,11 @@ export function Dashboard() {
         {wrapped?.year === skylineYear && (
           <>
             {countdown && (
-              <Link href={COUNTDOWN_PATH} className={buttonVariants({ variant: "light" })}>
+              <Link
+                href={COUNTDOWN_PATH}
+                onClick={allowSound}
+                className={buttonVariants({ variant: "light" })}
+              >
                 <Sparkles aria-hidden /> Play the countdown
               </Link>
             )}

@@ -45,7 +45,7 @@ To check this yourself, start with [`cli/src/claude-code.ts`](cli/src/claude-cod
 - **Dollar figures aren't a bill.** They are your tokens priced at public API list prices, kept in [`src/lib/pricing.ts`](src/lib/pricing.ts) with the date they were last checked. Models without a known price are listed as not priced.
 - **Tokens may be recent only.** Claude Code deletes its detailed logs after 30 days by default. Active days and prompts go back further, but tokens and dollars may only cover the last month. Its [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference#cleanupperioddays) setting keeps them longer.
 - **Plan comparisons are like for like.** When some days have no token counts, your plan's price is scaled down to the days that do.
-- **There's a New Year countdown.** `/2026` turns your year into 12 seconds: a dark city gets its power back, a month every second, and at zero every active day is a beam of light over it. The image, video and link are made in your browser. A shared link holds how busy each day was and your totals, with no project names, in the part after `#` that never reaches the server.
+- **There's a New Year countdown.** `/2026` turns your year into 12 seconds: a dark city gets its power back, a month every second, and at zero every active day is a beam of light over it. Press Play and it has music, made in your browser as well. The image, video and link are made in your browser. A shared link holds how busy each day was and your totals, with no project names, in the part after `#` that never reaches the server.
 - **Importing twice is safe.** Each day is stored once per AI and never added twice. If Claude Code has deleted a day's logs since your last import, the saved numbers stay.
 
 ## Development

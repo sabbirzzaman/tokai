@@ -8,6 +8,8 @@ import { Skyline } from "@/components/city/skyline";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { parseAgentJson, type AgentImport } from "@/lib/agent-import";
 import { cityYear } from "@/lib/city/city";
+import { allowSound } from "@/lib/countdown/sound";
+import { getDemo, isDemoHash } from "@/lib/demo";
 import { IMPORT_HASH_KEY } from "@/lib/payload";
 import { COUNTDOWN_PATH, COUNTDOWN_YEAR, countdownSeason } from "@/lib/season";
 import { importDays } from "@/lib/store";
@@ -76,7 +78,14 @@ export function LinkImport() {
 
   useEffect(() => {
     let live = true;
-    const read = () => readOnce().then((s) => live && setState(s));
+    const read = () => {
+      if (isDemoHash(window.location.hash)) {
+        getDemo();
+        router.replace("/stats");
+        return;
+      }
+      readOnce().then((s) => live && setState(s));
+    };
     read();
     // A second `npx tokai-cli` link opened in a tab already on this page only
     // changes the fragment, which doesn't reload the page.
@@ -90,7 +99,7 @@ export function LinkImport() {
       live = false;
       window.removeEventListener("hashchange", onHash);
     };
-  }, []);
+  }, [router]);
 
   if (state.kind === "reading") {
     return (
@@ -146,7 +155,13 @@ export function LinkImport() {
         className="border-y border-line"
       >
         {countdown && (
-          <Button size="lg" onClick={() => saveAndGo(COUNTDOWN_PATH)}>
+          <Button
+            size="lg"
+            onClick={() => {
+              allowSound();
+              saveAndGo(COUNTDOWN_PATH);
+            }}
+          >
             Save and play my {COUNTDOWN_YEAR}
           </Button>
         )}

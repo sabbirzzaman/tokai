@@ -155,9 +155,11 @@ export default async function Home() {
               <ol className="space-y-8">
                 {STEPS.map((s, i) => (
                   <li key={s.title} className="flex gap-5">
-                    <span className="w-6 shrink-0 text-3xl leading-none font-semibold num text-pop">
-                      {i + 1}
-                    </span>
+                    {/* Drawn by CSS: typed into the list, text readers show "1. 1". */}
+                    <span
+                      data-step={i + 1}
+                      className="w-6 shrink-0 text-3xl leading-none font-semibold num text-pop before:content-[attr(data-step)]"
+                    />
                     <div>
                       <h3 className="text-xl leading-tight font-semibold">{s.title}</h3>
                       <p className="mt-2 leading-relaxed text-ink-soft">{s.body}</p>
